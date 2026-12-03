@@ -35,3 +35,6 @@
 @media(max-width:480px){.vision-panel,.vision-final{padding:11px}.vision-stat{padding:9px}.vision-stat strong{font-size:1.55rem}.vision-result-grid{gap:7px}.vision-upload-actions>.btn,.vision-actions>.btn{min-height:44px}.vision-score-input input{width:70px}}
 @media(max-width:350px){.vision-result-grid{grid-template-columns:1fr}.vision-score-input input{width:100px}}
 @media(prefers-reduced-motion:reduce){.vision-track i{transition:none}}
+/* A missing pattern is a proposed zero, not a camera or upload failure. */
+.vision-stat.vision-missing{border-color:var(--amber);background:var(--bg-subtle)}
+.vision-stat.vision-missing strong{color:var(--amber)}

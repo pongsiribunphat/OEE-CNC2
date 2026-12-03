@@ -824,8 +824,8 @@
           </div>
 
           <div class="vision-panel" id="visionPanel">
-            <div class="vision-head"><div><div class="vision-overline">VISION INSPECTION · V8</div><h3>ตรวจรูปทรงและสี</h3></div><span class="vision-local">LOCAL CV</span></div>
-            <p class="vision-muted">วางชิ้นงานบนพื้นสีเข้ม แสงสม่ำเสมอ ให้เห็นกรอบทั้งหมด ถ่ายตรงจากด้านบน ระบบใช้รูปทรงแยกกรอบ (S1) และตัวอักษร IE (S2) ไม่ล็อกสีปากกา</p>
+            <div class="vision-head"><div><div class="vision-overline">VISION INSPECTION · V2.1</div><h3>ตรวจรูปทรงและสี</h3></div><span class="vision-local">LOCAL CV</span></div>
+            <p class="vision-muted">วางแผ่นชิ้นงานบนพื้นสีเข้ม ให้เห็นแผ่นครบทั้ง 4 ด้าน แสงสม่ำเสมอ ระบบค้นหากรอบสี่เหลี่ยม (S1) และตัวอักษร IE (S2) แยกกันทั่วภาพ ไม่ล็อกสีหรือตำแหน่งลาย</p>
             <div class="vision-upload-actions">
               <button type="button" class="btn btn-blue" id="btnQcCamera">📷 ถ่ายรูป</button>
               <button type="button" class="btn" id="btnQcGallery">เลือกรูป</button>
@@ -841,23 +841,23 @@
             </div>
             <div id="visionStatus" role="status" aria-live="polite" class="vision-status">รอภาพชิ้นงาน (ทดลองวิเคราะห์ได้โดยไม่เลือกชิ้นงาน)</div>
             <div id="visionAlign" hidden>
-              <p class="vision-muted">แตะมุมด้านนอกของกรอบสี่เหลี่ยมให้ครบ 4 จุด (ลำดับใดก็ได้) แล้วกดวิเคราะห์ หากไม่เห็นกรอบให้ถ่ายใหม่หรือกรอกคะแนนเอง</p>
-              <canvas id="visionAlignCanvas" aria-label="เลือกสี่มุมกรอบสี่เหลี่ยม"></canvas>
+              <p class="vision-muted">แตะมุมของแผ่นชิ้นงานสีขาว (ไม่ใช่มุมของเส้นกรอบ) ให้ครบ 4 จุด ลำดับใดก็ได้ แล้วกดวิเคราะห์ ใช้ได้แม้ไม่มีลายกรอบ</p>
+              <canvas id="visionAlignCanvas" aria-label="เลือกสี่มุมแผ่นชิ้นงานสีขาว"></canvas>
               <div class="vision-actions"><button type="button" class="btn btn-sm" id="btnAlignReset">ล้างจุด</button><button type="button" class="btn btn-blue btn-sm" id="btnAlignApply" disabled>วิเคราะห์จากมุมที่เลือก</button></div>
             </div>
-            <div id="visionTools" hidden class="vision-actions"><button type="button" class="btn btn-sm" id="btnVisionRetry">ตรวจอัตโนมัติอีกครั้ง</button><button type="button" class="btn btn-sm" id="btnVisionAlign">ปรับ 4 มุมเอง</button></div>
+            <div id="visionTools" hidden class="vision-actions"><button type="button" class="btn btn-sm" id="btnVisionRetry">ตรวจอัตโนมัติอีกครั้ง</button><button type="button" class="btn btn-sm" id="btnVisionAlign">เลือกพื้นที่แผ่นชิ้นงาน</button></div>
             <div id="visionResult" hidden>
-              <div class="vision-caption">ภาพหลังจัดแนว · ตำแหน่งที่สีไม่สมบูรณ์</div>
+              <div class="vision-caption">ผลตรวจ · กรอบตำแหน่งที่พบจริงและบริเวณเสียหาย</div>
               <canvas id="visionResultCanvas" aria-label="ภาพแสดงบริเวณสีไม่สมบูรณ์"></canvas>
-              <div class="vision-legend"><span>🟠 สีอ่อน / หลุดลอก</span><span>🔴 ลายหายหรืออ่อนมาก</span></div>
+              <div class="vision-legend"><span>🔹 กรอบ S1</span><span>🟣 ตัวอักษร S2</span><span>🟠 สีอ่อน / หลุดลอก</span><span>🔴 ลายหายหรืออ่อนมาก</span></div>
               <div class="vision-result-grid">
-                <div class="vision-stat"><small>STATION 1 · OUTER FRAME</small><strong id="visionAutoS1">—</strong><div class="vision-track"><i id="visionBarS1"></i></div><span id="visionDetailS1"></span></div>
-                <div class="vision-stat"><small>STATION 2 · INNER IE</small><strong id="visionAutoS2">—</strong><div class="vision-track"><i id="visionBarS2"></i></div><span id="visionDetailS2"></span></div>
+                <div class="vision-stat"><small>STATION 1 · RECTANGLE</small><strong id="visionAutoS1">—</strong><div class="vision-track"><i id="visionBarS1"></i></div><span id="visionDetailS1"></span></div>
+                <div class="vision-stat"><small>STATION 2 · IE LETTERS</small><strong id="visionAutoS2">—</strong><div class="vision-track"><i id="visionBarS2"></i></div><span id="visionDetailS2"></span></div>
               </div>
               <div class="vision-average"><span>ค่า Q จากภาพ (เฉลี่ย)</span><strong id="visionAverage">—</strong></div>
               <button type="button" class="btn btn-sm" id="btnUseVision">ใช้คะแนนที่ระบบเสนอ</button>
             </div>
-            <p class="vision-muted vision-disclaimer">ไม่ล็อกสี แต่ต้องเห็นสีตัดกับพื้นชิ้นงานชัดเจน สีที่จางสม่ำเสมออาจแยกจากปากกาสีอ่อนไม่ได้ ผลประมาณจากภาพอ้างอิง 2 ภาพ โปรดยืนยันก่อนบันทึก</p>
+            <p class="vision-muted vision-disclaimer">ไม่ล็อกสีหรือตำแหน่ง แต่ยังอิงรูปทรงต้นแบบและต้องมีความต่างจากพื้นชิ้นงาน หากไม่พบลายจะเสนอ 0% เฉพาะสถานีนั้น (ต้องยืนยันว่าลายหายจริง) ถ้าไม่พบทั้งสองลาย ให้เลือกพื้นที่แผ่นเองก่อน ผลประมาณจากภาพอ้างอิง 2 ภาพ</p>
           </div>
           <div class="form-group vision-final">
             <label>3. คะแนนที่จะบันทึก (ปรับเองได้)</label>

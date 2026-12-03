@@ -1,13 +1,28 @@
 import { inspectionState } from "./analytics-v8.js";
 import { logEvent } from "./workspace-v8.js";
 import { db, ref, update } from './firebase-config.js';
-import { inspect } from './vision-engine.js';
+import { inspect } from './vision-engine.js?v=2.1';
 
 const $=id=>document.getElementById(id);
 const MAX_SIDE=900;
 let cachedPartsMap={}, currentImageBase64='', currentFrame=null, currentResult=null;
 let activePartId='', imageVersion=0, busy=false, saving=false, points=[], lastOptions='';
 let scoreSource='manual';
+let visionJob=null;
+function cancelVisionJob(){if(visionJob)visionJob.cancel();}
+function inspectAsync(frame,corners,token){
+  if(typeof Worker==='undefined')return Promise.resolve().then(()=>inspect(frame,corners));
+  return new Promise((resolve,reject)=>{
+    let worker;try{worker=new Worker(new URL('./vision-worker.js?v=2.1',import.meta.url),{type:'module'});}catch(e){resolve(inspect(frame,corners));return;}
+    let timer,settled=false;
+    const finish=(err,result)=>{if(settled)return;settled=true;clearTimeout(timer);worker.terminate();if(visionJob?.worker===worker)visionJob=null;err?reject(err):resolve(result);};
+    visionJob={worker,cancel:()=>finish(new Error('Cancelled'))};
+    worker.onmessage=e=>e.data.ok?finish(null,e.data.result):finish(new Error(e.data.error));
+    worker.onerror=()=>{if(token!==imageVersion){finish(new Error('Cancelled'));return;}try{finish(null,inspect(frame,corners));}catch(e){finish(e);}};
+    timer=setTimeout(()=>finish(new Error('Inspection timed out')),45000);
+    try{worker.postMessage({frame:{width:frame.width,height:frame.height,data:frame.data},corners});}catch(e){finish(e);}
+  });
+}
 const percent=v=>Number.isFinite(Number(v))?Math.max(0,Math.min(100,Number(v))):0;
 export function getPartScoreS1(p){return typeof p.qScoreS1==='number'?percent(p.qScoreS1):typeof p.qScore==='number'?percent(p.qScore):p.quality==='NG'?0:100;}
 export function getPartScoreS2(p){return typeof p.qScoreS2==='number'?percent(p.qScoreS2):typeof p.qScore==='number'?percent(p.qScore):p.quality==='NG'?0:100;}
@@ -26,7 +41,7 @@ function showEvidence(data,label='รูปหลักฐานพร้อม�
   currentImageBase64=data;$('qcImagePreview').src=data||'';$('qcImagePreviewWrap').style.display=data?'block':'none';$('qcUploadZone').style.display=data?'none':'flex';$('qcImageStatus').textContent=label;
   refreshSave();
 }
-function clearVision(){currentFrame=null;currentResult=null;points=[];$('visionAlign').hidden=true;$('visionTools').hidden=true;$('visionResult').hidden=true;}
+function clearVision(){cancelVisionJob();currentFrame=null;currentResult=null;points=[];$('visionAlign').hidden=true;$('visionTools').hidden=true;$('visionResult').hidden=true;}
 function clearImage(){if(saving)return;imageVersion++;busy=false;clearVision();showEvidence('');$('qcImageInput').value='';$('qcCameraInput').value='';setScores('','','manual');setStatus('รอภาพชิ้นงาน (ทดลองวิเคราะห์ได้โดยไม่เลือกชิ้นงาน)');}
 function loadPartIntoForm(id){
   if(saving)return;
@@ -55,17 +70,37 @@ async function importPhoto(file){
 async function ensureFrame(token){if(currentFrame)return true;if(!currentImageBase64)return false;const img=await loadImage(currentImageBase64);if(token!==imageVersion)return false;currentFrame=frameFromImage(img).frame;return true;}
 function showAlign(){if(!currentFrame)return;points=[];$('visionAlign').hidden=false;drawAlign();}
 function drawAlign(){const c=$('visionAlignCanvas'),f=currentFrame;c.width=f.width;c.height=f.height;const ctx=c.getContext('2d');ctx.putImageData(new ImageData(f.data,f.width,f.height),0,0);const radius=Math.max(7,c.width*.011);ctx.lineWidth=radius*.27;ctx.strokeStyle='#38bdf8';ctx.fillStyle='#0c4a6e';ctx.font=`bold ${radius*1.6}px sans-serif`;points.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,radius,0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillText(i+1,p.x+radius,p.y-radius);ctx.fillStyle='#0c4a6e';});$('btnAlignApply').disabled=points.length!==4||busy;}
-function drawResult(result){const c=$('visionResultCanvas'),f=result.frame;c.width=f.width;c.height=f.height;const ctx=c.getContext('2d');ctx.putImageData(new ImageData(f.data,f.width,f.height),0,0);for(const s of result.stations)for(const d of s.defects){ctx.fillStyle=d.strength<.20?'rgba(235,45,59,.65)':'rgba(245,158,11,.43)';ctx.fillRect(d.x,d.y,8,8);}result.stations.forEach((s,i)=>{const n=i+1;$('visionAutoS'+n).textContent=s.score+'%';$('visionBarS'+n).style.width=s.score+'%';$('visionDetailS'+n).textContent=`รูปทรง ${(s.shape*100).toFixed(0)}% · ความสมบูรณ์สี ${(s.ink*100).toFixed(0)}% เทียบต้นแบบ`;});$('visionAverage').textContent=((result.stations[0].score+result.stations[1].score)/2).toFixed(1)+'%';$('visionResult').hidden=false;}
+function drawResult(result){
+  const c=$('visionResultCanvas'),f=result.frame;c.width=f.width;c.height=f.height;
+  const ctx=c.getContext('2d');ctx.putImageData(new ImageData(f.data,f.width,f.height),0,0);
+  const size=Math.max(12,Math.min(22,c.width*.024));
+  function polygon(points){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();}
+  result.stations.forEach((s,i)=>{
+    const n=i+1,color=i===0?'#00bfd2':'#8b5cf6';
+    for(const d of s.defects||[]){if(!d.quad)continue;ctx.fillStyle=d.strength<.20?'rgba(235,45,59,.65)':'rgba(245,158,11,.43)';polygon(d.quad);ctx.fill();}
+    if(s.found&&s.pose){
+      const p=s.pose,co=Math.cos(p.a),si=Math.sin(p.a),quad=[[-.52,-.54],[.52,-.54],[.52,.54],[-.52,.54]].map(([x,y])=>({x:p.x+co*x*p.w-si*y*p.h,y:p.y+si*x*p.w+co*y*p.h}));
+      ctx.lineWidth=Math.max(2,c.width/450);ctx.strokeStyle=color;ctx.setLineDash([6,4]);polygon(quad);ctx.stroke();ctx.setLineDash([]);
+      const x=Math.max(0,Math.min(c.width-size*5,Math.min(...quad.map(q=>q.x)))),y=Math.max(size+8,Math.min(...quad.map(q=>q.y))-4);
+      ctx.font=`bold ${size}px sans-serif`;const label=`S${n} ${s.score}%`,tw=ctx.measureText(label).width+12;ctx.fillStyle='#111827';ctx.fillRect(x,y-size-4,tw,size+8);ctx.fillStyle=color;ctx.fillText(label,x+6,y);
+    }
+    $('visionAutoS'+n).textContent=s.score+'%';$('visionBarS'+n).style.width=s.score+'%';
+    $('visionDetailS'+n).textContent=s.found?`พบลาย · รูปทรง ${(s.shape*100).toFixed(0)}% · สี ${(s.ink*100).toFixed(0)}% เทียบต้นแบบ`:'ไม่พบลายที่ยืนยันได้ · เสนอ 0% กรุณาตรวจสอบว่าลายไม่มีจริง';
+    $('visionAutoS'+n).closest('.vision-stat')?.classList.toggle('vision-missing',!s.found);
+  });
+  $('visionAverage').textContent=((result.stations[0].score+result.stations[1].score)/2).toFixed(1)+'%';$('visionResult').hidden=false;
+}
 function useVision(){if(!currentResult||saving)return;setScores(currentResult.stations[0].score,currentResult.stations[1].score,'vision');}
 async function analyze(token=imageVersion,manual=null){
-  busy=true;currentResult=null;$('visionResult').hidden=true;setScores('','','manual');setStatus('กำลังตรวจรูปทรงและพื้นที่สี…');refreshSave();
+  busy=true;currentResult=null;$('visionResult').hidden=true;setScores('','','manual');setStatus('กำลังค้นหากรอบสี่เหลี่ยมและตัวอักษร IE แยกกันทั่วภาพ…');refreshSave();
   try{if(!await ensureFrame(token)||token!==imageVersion)return;
     // Yield a paint before running the local, bounded image calculation.
     await new Promise(r=>setTimeout(r,40));if(token!==imageVersion)return;
-    const r=inspect(currentFrame,manual);if(token!==imageVersion)return;
-    if(!r.ok){setStatus('ระบบไม่มั่นใจตำแหน่งกรอบหรือรูปทรง IE กรุณาเลือก 4 มุม ถ่ายใหม่ หรือกรอกคะแนนเอง','warn');showAlign();return;}
-    currentResult=r;$('visionAlign').hidden=true;drawResult(r);useVision();setStatus(r.manual?'ตรวจจากมุมที่เลือกแล้ว · โปรดตรวจผลก่อนบันทึก':'พบกรอบชิ้นงานแล้ว · ตรวจผลและแก้คะแนนได้ก่อนบันทึก','ok');
-  }catch(e){if(token===imageVersion){setStatus('จัดแนวภาพไม่สำเร็จ กรุณาเลือก 4 มุมใหม่หรือกรอกคะแนนเอง','warn');showAlign();}}
+    const r=await inspectAsync(currentFrame,manual,token);if(token!==imageVersion)return;
+    if(!r.ok){setStatus('ยังไม่พบลายที่ยืนยันได้ทั้งสองสถานี กรุณาเลือก 4 มุมของแผ่นชิ้นงานสีขาว หรือถ่ายใหม่ หากแผ่นเปล่าจริงให้เลือกแผ่นก่อนตรวจ','warn');showAlign();return;}
+    currentResult=r;$('visionAlign').hidden=true;drawResult(r);useVision();const missing=r.stations.map((s,i)=>s.found?null:'S'+(i+1)).filter(Boolean);
+    setStatus(missing.length?`ไม่พบลาย ${missing.join(' และ ')} · เสนอ 0% เฉพาะสถานีที่ไม่พบ โปรดตรวจว่าลายหายจริง ไม่ใช่ภาพเบลอหรืออยู่นอกภาพ ก่อนยืนยัน`:(r.manual?'ตรวจในพื้นที่แผ่นที่เลือกแล้ว · พบทั้งสองลาย':'พบทั้งสองลายแยกกันแล้ว · ตรวจผลและแก้คะแนนได้ก่อนบันทึก'),missing.length?'warn':'ok');
+  }catch(e){if(token===imageVersion){setStatus('ตรวจภาพไม่สำเร็จ กรุณาถ่ายใหม่ เลือก 4 มุมของแผ่นชิ้นงาน หรือกรอกคะแนนเอง','warn');showAlign();}}
   finally{if(token===imageVersion){busy=false;if(!$('visionAlign').hidden&&currentFrame)drawAlign();refreshSave();}}
 }
 export function openEvidenceModal(id){const p=cachedPartsMap[id];if(!p?.qImage){alert('ชิ้นงานนี้ยังไม่มีรูปหลักฐาน');return;}$('qcModalTitle').textContent=`หลักฐานรูปภาพ: ชิ้นงาน ${p.id}`;$('qcModalCaption').textContent=`Station 1: ${getPartScoreS1(p)}% | Station 2: ${getPartScoreS2(p)}% | บันทึกเวลา: ${p.qUpdatedAt||p.createdAt||'-'}`;$('qcModalImg').src=p.qImage;$('qcImageModal').classList.add('open');}
@@ -75,7 +110,7 @@ async function save(){
   const same=image===p.qImage;
   const now=new Date(),note1=`คุณภาพ ${a}%`,note2=`คุณภาพ ${b}%`;
   const payload={qScoreS1:a,qScoreS2:b,qScore:(a+b)/2,noteS1:note1,noteS2:note2,note:`S1: ${a}% | S2: ${b}%${customNote?' ('+customNote+')':''}`,customNote,qImage:image,qImageUrl:same?p.qImageUrl||'':'',qUpdatedAt:now.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}),qInspectionId:`${Date.now()}_${Math.random().toString(36).slice(2,8)}`,qInspectionMethod:source};
-  payload.qVision=currentResult?{version:'V8-geometry-contrast-1',alignment:currentResult.manual?'manual_corners':'auto',s1:auto[0],s2:auto[1],shapeS1:Number(currentResult.stations[0].shape.toFixed(4)),shapeS2:Number(currentResult.stations[1].shape.toFixed(4)),inkS1:Number(currentResult.stations[0].ink.toFixed(4)),inkS2:Number(currentResult.stations[1].ink.toFixed(4))}:same?p.qVision||null:null;
+  payload.qVision=currentResult?{version:'V2.1-independent-shapes-2',alignment:currentResult.manual?'manual_plate':'independent_auto',foundS1:currentResult.stations[0].found,foundS2:currentResult.stations[1].found,s1:auto[0],s2:auto[1],shapeS1:Number(currentResult.stations[0].shape.toFixed(4)),shapeS2:Number(currentResult.stations[1].shape.toFixed(4)),inkS1:Number(currentResult.stations[0].ink.toFixed(4)),inkS2:Number(currentResult.stations[1].ink.toFixed(4))}:same?p.qVision||null:null;
   saving=true;$('qcPieceSelect').disabled=true;$('btnSaveQC').textContent='กำลังบันทึก…';refreshSave();
   try{await update(ref(db,`cnc_oee_project/parts/${id}`),payload);logEvent('qc',`บันทึก QC ${id}`,`ยืนยัน S1 ${a}% · S2 ${b}% · ${source==='manual'?'กรอกเอง':source==='vision_adjusted'?'ปรับคะแนน':'ยืนยันคะแนนจากภาพ'}`,'info',payload.qInspectionId,now.getTime());alert(`บันทึก ${id} สำเร็จ · S1 ${a}% | S2 ${b}%`);resetConfirm();}
   catch(e){alert('บันทึกไม่สำเร็จ: '+e.message);}
