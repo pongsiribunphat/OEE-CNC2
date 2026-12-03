@@ -1,0 +1,570 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440">
+<defs>
+ <linearGradient id="ceiling" x2="0" y2="1"><stop stop-color="#0c1722"/><stop offset="1" stop-color="#344957"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#42515b"/><stop offset=".45" stop-color="#2a3942"/><stop offset="1" stop-color="#111b22"/></linearGradient>
+ <linearGradient id="wall" x2="1" y2="1"><stop stop-color="#1d2b34"/><stop offset="1" stop-color="#465660"/></linearGradient>
+ <linearGradient id="panel" x2="1" y2="1"><stop stop-color="#b0bec4"/><stop offset=".2" stop-color="#778c95"/><stop offset="1" stop-color="#354953"/></linearGradient>
+ <linearGradient id="side" x2="1" y2="0"><stop stop-color="#24343e"/><stop offset="1" stop-color="#455862"/></linearGradient>
+ <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#254856"/><stop offset=".5" stop-color="#0c1e29"/><stop offset="1" stop-color="#42737e"/></linearGradient>
+ <linearGradient id="beam" x2="0" y2="1"><stop stop-color="#d9a961"/><stop offset=".35" stop-color="#a4773e"/><stop offset="1" stop-color="#634724"/></linearGradient>
+ <radialGradient id="light"><stop stop-color="#f7e7be" stop-opacity=".48"/><stop offset="1" stop-color="#f7e7be" stop-opacity="0"/></radialGradient>
+ <radialGradient id="windowLight"><stop stop-color="#a6e0e6" stop-opacity=".25"/><stop offset="1" stop-color="#a6e0e6" stop-opacity="0"/></radialGradient>
+ <pattern id="hazard" patternUnits="userSpaceOnUse" width="16" height="16" patternTransform="rotate(35)"><rect width="8" height="16" fill="#d8ad5e"/><rect x="8" width="8" height="16" fill="#26343b"/></pattern>
+ <pattern id="rib" patternUnits="userSpaceOnUse" width="13" height="8"><path d="M1 0v8" stroke="#91a5ae" opacity=".13"/></pattern>
+ <filter id="blur"><feGaussianBlur stdDeviation="8"/></filter>
+ <linearGradient id="fade"><stop stop-color="#09151d" stop-opacity=".3"/><stop offset=".42" stop-color="#09151d" stop-opacity="0"/><stop offset="1" stop-color="#09151d" stop-opacity=".12"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="1200" height="440" rx="0" fill="#15232d" />
+<polygon points="0,0 1200,0 780,154 480,154" fill="url(#ceiling)" />
+<polygon points="0,0 480,154 480,249 0,440" fill="url(#wall)" />
+<polygon points="1200,0 780,154 780,249 1200,440" fill="url(#wall)" />
+<rect x="480" y="154" width="300" height="100" rx="0" fill="#42515b" />
+<rect x="480" y="154" width="300" height="100" rx="0" fill="url(#rib)" />
+<polygon points="0,440 480,249 780,249 1200,440" fill="url(#floor)" />
+<rect x="566" y="170" width="125" height="81" rx="2" fill="#182a35" stroke="#71838c" stroke-width="2"/>
+<rect x="574" y="177" width="109" height="74" rx="1" fill="#273c46" />
+<path d="M579 178L579 250" stroke="#50636c" stroke-width="1" fill="none" />
+<path d="M589 178L589 250" stroke="#50636c" stroke-width="1" fill="none" />
+<path d="M599 178L599 250" stroke="#50636c" stroke-width="1" fill="none" />
+<path d="M609 178L609 250" stroke="#50636c" stroke-width="1" fill="none" />
+<path d="M619 178L619 250" stroke="#50636c" stroke-width="1" fill="none" />
+<path d="M629 178L629 250" stroke="#50636c" stroke-width="1" fill="none" />
+<path d="M639 178L639 250" stroke="#50636c" stroke-width="1" fill="none" />
+<path d="M649 178L649 250" stroke="#50636c" stroke-width="1" fill="none" />
+<path d="M659 178L659 250" stroke="#50636c" stroke-width="1" fill="none" />
+<path d="M669 178L669 250" stroke="#50636c" stroke-width="1" fill="none" />
+<path d="M679 178L679 250" stroke="#50636c" stroke-width="1" fill="none" />
+<rect x="606" y="184" width="47" height="12" rx="2" fill="#b4bdad" />
+<text x="630" y="192.5" text-anchor="middle" font-family="monospace" font-size="7" fill="#223440">BAY 01</text>
+<rect x="495" y="169" width="56" height="34" rx="2" fill="#152832" stroke="#83939c" stroke-width="1.4"/>
+<path d="M513 169L513 203" stroke="#738690" stroke-width="1" fill="none" />
+<path d="M531 169L531 203" stroke="#738690" stroke-width="1" fill="none" />
+<path d="M495 186L551 186" stroke="#738690" stroke-width="1" fill="none" />
+<rect x="498" y="172" width="50" height="10" rx="0" fill="#8ab9c3" opacity=".4"/>
+<rect x="704" y="169" width="56" height="34" rx="2" fill="#152832" stroke="#83939c" stroke-width="1.4"/>
+<path d="M722 169L722 203" stroke="#738690" stroke-width="1" fill="none" />
+<path d="M740 169L740 203" stroke="#738690" stroke-width="1" fill="none" />
+<path d="M704 186L760 186" stroke="#738690" stroke-width="1" fill="none" />
+<rect x="707" y="172" width="50" height="10" rx="0" fill="#8ab9c3" opacity=".4"/>
+<path d="M630 249L-200 440" stroke="#9fb2b7" stroke-width="0.8" fill="none" opacity=".15"/>
+<path d="M630 249L0 440" stroke="#9fb2b7" stroke-width="0.8" fill="none" opacity=".15"/>
+<path d="M630 249L180 440" stroke="#9fb2b7" stroke-width="0.8" fill="none" opacity=".15"/>
+<path d="M630 249L340 440" stroke="#9fb2b7" stroke-width="0.8" fill="none" opacity=".15"/>
+<path d="M630 249L500 440" stroke="#9fb2b7" stroke-width="0.8" fill="none" opacity=".15"/>
+<path d="M630 249L700 440" stroke="#9fb2b7" stroke-width="0.8" fill="none" opacity=".15"/>
+<path d="M630 249L860 440" stroke="#9fb2b7" stroke-width="0.8" fill="none" opacity=".15"/>
+<path d="M630 249L1040 440" stroke="#9fb2b7" stroke-width="0.8" fill="none" opacity=".15"/>
+<path d="M630 249L1220 440" stroke="#9fb2b7" stroke-width="0.8" fill="none" opacity=".15"/>
+<path d="M630 249L1400 440" stroke="#9fb2b7" stroke-width="0.8" fill="none" opacity=".15"/>
+<path d="M456.6 258L803.4 258" stroke="#0a1821" stroke-width="1.1" fill="none" opacity=".52"/>
+<path d="M425.4 270L834.6 270" stroke="#0a1821" stroke-width="1.1" fill="none" opacity=".52"/>
+<path d="M376.0 289L884.0 289" stroke="#0a1821" stroke-width="1.1" fill="none" opacity=".52"/>
+<path d="M305.79999999999995 316L954.2 316" stroke="#0a1821" stroke-width="1.1" fill="none" opacity=".52"/>
+<path d="M207.0 354L1053.0 354" stroke="#0a1821" stroke-width="1.1" fill="none" opacity=".52"/>
+<path d="M66.59999999999997 408L1193.4 408" stroke="#0a1821" stroke-width="1.1" fill="none" opacity=".52"/>
+<polygon points="581,249 588,249 300,440 281,440" fill="#c4a069" opacity=".64"/>
+<polygon points="673,249 680,249 977,440 954,440" fill="#c4a069" opacity=".64"/>
+<rect x="627.5" y="263" width="5" height="8" rx="1" fill="#b1b6a8" opacity=".26"/>
+<rect x="626.5" y="280" width="7" height="8" rx="1" fill="#b1b6a8" opacity=".26"/>
+<rect x="624.5" y="306" width="11" height="14" rx="1" fill="#b1b6a8" opacity=".26"/>
+<rect x="622.0" y="346" width="16" height="14" rx="1" fill="#b1b6a8" opacity=".26"/>
+<rect x="619.0" y="405" width="22" height="14" rx="1" fill="#b1b6a8" opacity=".26"/>
+<polygon points="42.5,0 77.5,2 77.5,439 42.5,443" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M45.5 4L45.5 439" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="42.5" y="417" width="35" height="12" rx="0" fill="url(#hazard)" opacity=".8"/>
+<polygon points="1182.5,0 1217.5,2 1217.5,439 1182.5,443" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M1185.5 4L1185.5 439" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="1182.5" y="417" width="35" height="12" rx="0" fill="url(#hazard)" opacity=".8"/>
+<polygon points="170.76,34.099999999999994 200.03999999999996,36.099999999999994 200.03999999999996,397.20000000000005 170.76,401.20000000000005" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M173.76 38.099999999999994L173.76 397.20000000000005" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="170.76" y="380.04" width="29.28" height="9.36" rx="0" fill="url(#hazard)" opacity=".8"/>
+<polygon points="1059.9599999999998,34.099999999999994 1089.24,36.099999999999994 1089.24,397.20000000000005 1059.9599999999998,401.20000000000005" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M1062.9599999999998 38.099999999999994L1062.9599999999998 397.20000000000005" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="1059.9599999999998" y="380.04" width="29.28" height="9.36" rx="0" fill="url(#hazard)" opacity=".8"/>
+<polygon points="293.19,66.65 317.01000000000005,68.65 317.01000000000005,357.3 293.19,361.3" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M296.19 70.65L296.19 357.3" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="293.19" y="344.76" width="23.82" height="6.84" rx="0" fill="url(#hazard)" opacity=".8"/>
+<polygon points="942.99,66.65 966.81,68.65 966.81,357.3 942.99,361.3" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M945.99 70.65L945.99 357.3" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="942.99" y="344.76" width="23.82" height="6.84" rx="0" fill="url(#hazard)" opacity=".8"/>
+<polygon points="392.3,93.0 411.7,95.0 411.7,325.0 392.3,329.0" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M395.3 97.0L395.3 325.0" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="392.3" y="316.2" width="19.4" height="4.800000000000001" rx="0" fill="url(#hazard)" opacity=".8"/>
+<polygon points="848.3,93.0 867.7,95.0 867.7,325.0 848.3,329.0" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M851.3 97.0L851.3 325.0" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="848.3" y="316.2" width="19.4" height="4.800000000000001" rx="0" fill="url(#hazard)" opacity=".8"/>
+<polygon points="485.58000000000004,117.8 500.82000000000005,119.8 500.82000000000005,294.6 485.58000000000004,298.6" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M488.58000000000004 121.8L488.58000000000004 294.6" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="485.58000000000004" y="289.32000000000005" width="15.24" height="2.88" rx="0" fill="url(#hazard)" opacity=".8"/>
+<polygon points="759.18,117.8 774.42,119.8 774.42,294.6 759.18,298.6" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M762.18 121.8L762.18 294.6" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="759.18" y="289.32000000000005" width="15.24" height="2.88" rx="0" fill="url(#hazard)" opacity=".8"/>
+<polygon points="561.37,137.95 573.2299999999999,139.95 573.2299999999999,269.9 561.37,273.9" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M564.37 141.95L564.37 269.9" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="561.37" y="267.47999999999996" width="11.86" height="1.32" rx="0" fill="url(#hazard)" opacity=".8"/>
+<polygon points="686.7700000000001,137.95 698.63,139.95 698.63,269.9 686.7700000000001,273.9" fill="#273943" stroke="#52656f" stroke-width="1" />
+<path d="M689.7700000000001 141.95L689.7700000000001 269.9" stroke="#78909b" stroke-width="1.2" fill="none" opacity=".44"/>
+<rect x="686.7700000000001" y="267.47999999999996" width="11.86" height="1.32" rx="0" fill="url(#hazard)" opacity=".8"/>
+<path d="M180 0L576.0 154" stroke="#101d26" stroke-width="5" fill="none" />
+<path d="M360 0L597.6 154" stroke="#101d26" stroke-width="5" fill="none" />
+<path d="M540 0L619.2 154" stroke="#101d26" stroke-width="5" fill="none" />
+<path d="M720 0L640.8 154" stroke="#101d26" stroke-width="5" fill="none" />
+<path d="M900 0L662.4 154" stroke="#101d26" stroke-width="5" fill="none" />
+<path d="M1080 0L684.0 154" stroke="#101d26" stroke-width="5" fill="none" />
+<path d="M-30 0L1290 0" stroke="#0d1820" stroke-width="13" fill="none" />
+<path d="M-30 6L1290 6" stroke="#586e78" stroke-width="3.2" fill="none" />
+<path d="M-30.0 6L52.5 -17" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M52.5 -17L135.0 6" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M135.0 6L217.5 -17" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M217.5 -17L300.0 6" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M300.0 6L382.5 -17" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M382.5 -17L465.0 6" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M465.0 6L547.5 -17" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M547.5 -17L630.0 6" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M630.0 6L712.5 -17" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M712.5 -17L795.0 6" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M795.0 6L877.5 -17" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M877.5 -17L960.0 6" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M960.0 6L1042.5 -17" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M1042.5 -17L1125.0 6" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M1125.0 6L1207.5 -17" stroke="#50636d" stroke-width="2.4" fill="none" />
+<path d="M1207.5 -17L1290.0 6" stroke="#50636d" stroke-width="2.4" fill="none" />
+<ellipse cx="342.0" cy="24" rx="114" ry="50" fill="url(#light)"/>
+<rect x="290.0" y="6" width="104" height="5" rx="2" fill="#c3c8ba" />
+<rect x="297.0" y="7" width="90" height="2.5" rx="1" fill="#f3e9cb" />
+<ellipse cx="918.0" cy="24" rx="114" ry="50" fill="url(#light)"/>
+<rect x="866.0" y="6" width="104" height="5" rx="2" fill="#c3c8ba" />
+<rect x="873.0" y="7" width="90" height="2.5" rx="1" fill="#f3e9cb" />
+<path d="M128.39999999999998 36.24L1131.6 36.24" stroke="#0d1820" stroke-width="11.08" fill="none" />
+<path d="M128.39999999999998 40.800000000000004L1131.6 40.800000000000004" stroke="#586e78" stroke-width="2.7199999999999998" fill="none" />
+<path d="M128.39999999999998 40.800000000000004L191.09999999999997 23.32" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M191.09999999999997 23.32L253.79999999999995 40.800000000000004" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M253.79999999999995 40.800000000000004L316.49999999999994 23.32" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M316.49999999999994 23.32L379.19999999999993 40.800000000000004" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M379.19999999999993 40.800000000000004L441.9 23.32" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M441.9 23.32L504.59999999999997 40.800000000000004" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M504.59999999999997 40.800000000000004L567.3 23.32" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M567.3 23.32L630.0 40.800000000000004" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M630.0 40.800000000000004L692.7 23.32" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M692.7 23.32L755.4 40.800000000000004" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M755.4 40.800000000000004L818.0999999999999 23.32" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M818.0999999999999 23.32L880.8 40.800000000000004" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M880.8 40.800000000000004L943.5 23.32" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M943.5 23.32L1006.1999999999999 40.800000000000004" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M1006.1999999999999 40.800000000000004L1068.8999999999999 23.32" stroke="#50636d" stroke-width="1.92" fill="none" />
+<path d="M1068.8999999999999 23.32L1131.6 40.800000000000004" stroke="#50636d" stroke-width="1.92" fill="none" />
+<ellipse cx="411.12" cy="54.480000000000004" rx="86.64" ry="38.0" fill="url(#light)"/>
+<rect x="371.6" y="40.800000000000004" width="79.04" height="3.8" rx="1.52" fill="#c3c8ba" />
+<rect x="376.92" y="41.56" width="68.4" height="1.9" rx="0.76" fill="#f3e9cb" />
+<ellipse cx="848.88" cy="54.480000000000004" rx="86.64" ry="38.0" fill="url(#light)"/>
+<rect x="809.36" y="40.800000000000004" width="79.04" height="3.8" rx="1.52" fill="#c3c8ba" />
+<rect x="814.68" y="41.56" width="68.4" height="1.9" rx="0.76" fill="#f3e9cb" />
+<path d="M266.99999999999994 67.94999999999999L993.0 67.94999999999999" stroke="#0d1820" stroke-width="9.4" fill="none" />
+<path d="M266.99999999999994 71.24999999999999L993.0 71.24999999999999" stroke="#586e78" stroke-width="2.3" fill="none" />
+<path d="M266.99999999999994 71.24999999999999L312.37499999999994 58.59999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M312.37499999999994 58.59999999999999L357.74999999999994 71.24999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M357.74999999999994 71.24999999999999L403.12499999999994 58.59999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M403.12499999999994 58.59999999999999L448.49999999999994 71.24999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M448.49999999999994 71.24999999999999L493.875 58.59999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M493.875 58.59999999999999L539.25 71.24999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M539.25 71.24999999999999L584.625 58.59999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M584.625 58.59999999999999L630.0 71.24999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M630.0 71.24999999999999L675.375 58.59999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M675.375 58.59999999999999L720.75 71.24999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M720.75 71.24999999999999L766.125 58.59999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M766.125 58.59999999999999L811.5 71.24999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M811.5 71.24999999999999L856.875 58.59999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M856.875 58.59999999999999L902.25 71.24999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M902.25 71.24999999999999L947.625 58.59999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<path d="M947.625 58.59999999999999L993.0 71.24999999999999" stroke="#50636d" stroke-width="1.5" fill="none" />
+<ellipse cx="471.6" cy="81.14999999999999" rx="62.7" ry="27.500000000000004" fill="url(#light)"/>
+<rect x="443.0" y="71.24999999999999" width="57.2" height="2.75" rx="1.1" fill="#c3c8ba" />
+<rect x="446.85" y="71.79999999999998" width="49.50000000000001" height="1.6" rx="0.55" fill="#f3e9cb" />
+<ellipse cx="788.4" cy="81.14999999999999" rx="62.7" ry="27.500000000000004" fill="url(#light)"/>
+<rect x="759.8" y="71.24999999999999" width="57.2" height="2.75" rx="1.1" fill="#c3c8ba" />
+<rect x="763.65" y="71.79999999999998" width="49.50000000000001" height="1.6" rx="0.55" fill="#f3e9cb" />
+<path d="M372.59999999999997 92.11L887.4000000000001 92.11" stroke="#0d1820" stroke-width="8.120000000000001" fill="none" />
+<path d="M372.59999999999997 94.45L887.4000000000001 94.45" stroke="#586e78" stroke-width="1.98" fill="none" />
+<path d="M372.59999999999997 94.45L404.775 85.48" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M404.775 85.48L436.95 94.45" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M436.95 94.45L469.125 85.48" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M469.125 85.48L501.3 94.45" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M501.3 94.45L533.475 85.48" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M533.475 85.48L565.6500000000001 94.45" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M565.6500000000001 94.45L597.825 85.48" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M597.825 85.48L630.0 94.45" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M630.0 94.45L662.1750000000001 85.48" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M662.1750000000001 85.48L694.3500000000001 94.45" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M694.3500000000001 94.45L726.5250000000001 85.48" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M726.5250000000001 85.48L758.7 94.45" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M758.7 94.45L790.8750000000001 85.48" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M790.8750000000001 85.48L823.0500000000002 94.45" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M823.0500000000002 94.45L855.2250000000001 85.48" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<path d="M855.2250000000001 85.48L887.4000000000001 94.45" stroke="#50636d" stroke-width="1.1800000000000002" fill="none" />
+<ellipse cx="517.68" cy="101.47" rx="44.46" ry="19.5" fill="url(#light)"/>
+<rect x="497.4" y="94.45" width="40.56" height="2" rx="0.78" fill="#c3c8ba" />
+<rect x="500.12999999999994" y="94.84" width="35.1" height="1.6" rx="0.39" fill="#f3e9cb" />
+<ellipse cx="742.32" cy="101.47" rx="44.46" ry="19.5" fill="url(#light)"/>
+<rect x="722.0400000000001" y="94.45" width="40.56" height="2" rx="0.78" fill="#c3c8ba" />
+<rect x="724.7700000000001" y="94.84" width="35.1" height="1.6" rx="0.39" fill="#f3e9cb" />
+<path d="M465.0 113.25L795.0 113.25" stroke="#0d1820" stroke-width="7.0" fill="none" />
+<path d="M465.0 114.75L795.0 114.75" stroke="#586e78" stroke-width="1.7" fill="none" />
+<path d="M465.0 114.75L485.625 109.0" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M485.625 109.0L506.25 114.75" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M506.25 114.75L526.875 109.0" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M526.875 109.0L547.5 114.75" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M547.5 114.75L568.125 109.0" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M568.125 109.0L588.75 114.75" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M588.75 114.75L609.375 109.0" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M609.375 109.0L630.0 114.75" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M630.0 114.75L650.625 109.0" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M650.625 109.0L671.25 114.75" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M671.25 114.75L691.875 109.0" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M691.875 109.0L712.5 114.75" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M712.5 114.75L733.125 109.0" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M733.125 109.0L753.75 114.75" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M753.75 114.75L774.375 109.0" stroke="#50636d" stroke-width="0.9" fill="none" />
+<path d="M774.375 109.0L795.0 114.75" stroke="#50636d" stroke-width="0.9" fill="none" />
+<ellipse cx="558.0" cy="119.25" rx="28.5" ry="12.5" fill="url(#light)"/>
+<rect x="545.0" y="114.75" width="26.0" height="2" rx="0.5" fill="#c3c8ba" />
+<rect x="546.75" y="115.0" width="22.5" height="1.6" rx="0.25" fill="#f3e9cb" />
+<ellipse cx="702.0" cy="119.25" rx="28.5" ry="12.5" fill="url(#light)"/>
+<rect x="689.0" y="114.75" width="26.0" height="2" rx="0.5" fill="#c3c8ba" />
+<rect x="690.75" y="115.0" width="22.5" height="1.6" rx="0.25" fill="#f3e9cb" />
+<path d="M537.6 129.85999999999999L722.4 129.85999999999999" stroke="#0d1820" stroke-width="6.12" fill="none" />
+<path d="M537.6 130.7L722.4 130.7" stroke="#586e78" stroke-width="1.48" fill="none" />
+<path d="M537.6 130.7L549.1500000000001 127.47999999999999" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M549.1500000000001 127.47999999999999L560.7 130.7" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M560.7 130.7L572.25 127.47999999999999" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M572.25 127.47999999999999L583.8 130.7" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M583.8 130.7L595.3499999999999 127.47999999999999" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M595.3499999999999 127.47999999999999L606.9 130.7" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M606.9 130.7L618.45 127.47999999999999" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M618.45 127.47999999999999L630.0 130.7" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M630.0 130.7L641.55 127.47999999999999" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M641.55 127.47999999999999L653.1 130.7" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M653.1 130.7L664.6500000000001 127.47999999999999" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M664.6500000000001 127.47999999999999L676.2 130.7" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M676.2 130.7L687.75 127.47999999999999" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M687.75 127.47999999999999L699.3 130.7" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M699.3 130.7L710.8499999999999 127.47999999999999" stroke="#50636d" stroke-width="0.68" fill="none" />
+<path d="M710.8499999999999 127.47999999999999L722.4 130.7" stroke="#50636d" stroke-width="0.68" fill="none" />
+<ellipse cx="589.68" cy="133.22" rx="15.96" ry="7.000000000000001" fill="url(#light)"/>
+<rect x="582.4" y="130.7" width="14.560000000000002" height="2" rx="0.28" fill="#c3c8ba" />
+<rect x="583.38" y="130.83999999999997" width="12.600000000000001" height="1.6" rx="0.14" fill="#f3e9cb" />
+<ellipse cx="670.32" cy="133.22" rx="15.96" ry="7.000000000000001" fill="url(#light)"/>
+<rect x="663.0400000000001" y="130.7" width="14.560000000000002" height="2" rx="0.28" fill="#c3c8ba" />
+<rect x="664.0200000000001" y="130.83999999999997" width="12.600000000000001" height="1.6" rx="0.14" fill="#f3e9cb" />
+<path d="M590.4 141.94L669.6 141.94" stroke="#0d1820" stroke-width="5.48" fill="none" />
+<path d="M590.4 142.3L669.6 142.3" stroke="#586e78" stroke-width="1.3199999999999998" fill="none" />
+<path d="M590.4 142.3L595.3499999999999 140.92" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M595.3499999999999 140.92L600.3 142.3" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M600.3 142.3L605.25 140.92" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M605.25 140.92L610.2 142.3" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M610.2 142.3L615.1500000000001 140.92" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M615.1500000000001 140.92L620.1 142.3" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M620.1 142.3L625.05 140.92" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M625.05 140.92L630.0 142.3" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M630.0 142.3L634.95 140.92" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M634.95 140.92L639.9 142.3" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M639.9 142.3L644.8499999999999 140.92" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M644.8499999999999 140.92L649.8 142.3" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M649.8 142.3L654.75 140.92" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M654.75 140.92L659.7 142.3" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M659.7 142.3L664.6500000000001 140.92" stroke="#50636d" stroke-width="0.52" fill="none" />
+<path d="M664.6500000000001 140.92L669.6 142.3" stroke="#50636d" stroke-width="0.52" fill="none" />
+<ellipse cx="612.72" cy="143.38" rx="6.84" ry="3.0" fill="url(#light)"/>
+<rect x="609.6" y="142.3" width="6.24" height="2" rx="0.12" fill="#c3c8ba" />
+<rect x="610.02" y="142.35999999999999" width="5.3999999999999995" height="1.6" rx="0.06" fill="#f3e9cb" />
+<ellipse cx="647.28" cy="143.38" rx="6.84" ry="3.0" fill="url(#light)"/>
+<rect x="644.16" y="142.3" width="6.24" height="2" rx="0.12" fill="#c3c8ba" />
+<rect x="644.5799999999999" y="142.35999999999999" width="5.3999999999999995" height="1.6" rx="0.06" fill="#f3e9cb" />
+<polygon points="170,63 1050,63 1020,80 205,80" fill="url(#beam)" stroke="#816134" stroke-width="1" />
+<rect x="205" y="80" width="815" height="7" rx="0" fill="#6e4e2b" />
+<path d="M205 80L1020 80" stroke="#c8a05d" stroke-width="1" fill="none" />
+<rect x="823" y="58" width="78" height="30" rx="3" fill="#9e713d" stroke="#d2af6b" stroke-width="1"/>
+<rect x="836" y="65" width="20" height="14" rx="2" fill="#273b45" />
+<rect x="864" y="66" width="27" height="10" rx="1" fill="url(#hazard)" />
+<path d="M862 88L862 130" stroke="#17242a" stroke-width="2" fill="none" />
+<path d="M862 130v9q0 11 9 6v-4" fill="none" stroke="#9ca9a6" stroke-width="2.6"/>
+<text x="238" y="74" font-family="monospace" font-weight="bold" font-size="10" fill="#2b2621">OVERHEAD CRANE / 01</text>
+<g transform="translate(479 197)">
+<ellipse cx="31.0" cy="59" rx="42.779999999999994" ry="6.325" fill="#071018" opacity=".6" filter="url(#blur)"/>
+<polygon points="0,0 -12.4,-6.05 49.6,-6.05 62,0" fill="#84959e" stroke="#9caab0" stroke-width="0.8" />
+<polygon points="0,0 -12.4,-6.05 -12.4,48.95 0,55" fill="url(#side)" stroke="#546b76" stroke-width="1" />
+<rect x="0" y="0" width="62" height="55" rx="1.1159999999999999" fill="url(#panel)" stroke="#8297a0" stroke-width="1"/>
+<rect x="3.41" y="5.5" width="55.18" height="3.575" rx="1" fill="#d6dcd7" />
+<rect x="3.41" y="11.549999999999999" width="37.82" height="30.250000000000004" rx="2" fill="#21333b" stroke="#a0acb0" stroke-width="1"/>
+<rect x="5.2700000000000005" y="13.2" width="34.1" height="23.65" rx="2" fill="url(#glass)" />
+<rect x="19.22" y="13.2" width="7.4399999999999995" height="8.8" rx="1" fill="#b6c5ca" />
+<rect x="22.009999999999998" y="22.0" width="1.55" height="8.8" rx="0" fill="#8a9ba1" />
+<rect x="11.16" y="32.449999999999996" width="22.94" height="2.475" rx="1" fill="#aab6b9" />
+<rect x="16.740000000000002" y="29.700000000000003" width="11.78" height="3.025" rx="1" fill="#879a9e" />
+<polygon points="5.58,13.75 11.16,13.75 35.96,36.300000000000004 30.38,36.300000000000004" fill="#caedf4" opacity=".13"/>
+<path d="M5.58 37.949999999999996L38.44 37.949999999999996" stroke="#526975" stroke-width="1" fill="none" />
+<rect x="37.199999999999996" y="22.549999999999997" width="2.1700000000000004" height="9.350000000000001" rx="1" fill="#c1cac9" />
+<rect x="44.64" y="12.1" width="13.64" height="24.75" rx="2" fill="#233640" />
+<rect x="46.81" y="13.75" width="9.299999999999999" height="7.15" rx="1" fill="#76b0bc" />
+<path d="M47.74 15.95L54.56 15.95" stroke="#e0eddf" stroke-width="1" fill="none" />
+<rect x="46.81" y="23.099999999999998" width="2.108" height="1.54" rx="0.6" fill="#81949d" />
+<rect x="46.81" y="25.685" width="2.108" height="1.54" rx="0.6" fill="#81949d" />
+<rect x="46.81" y="28.27" width="2.108" height="1.54" rx="0.6" fill="#81949d" />
+<rect x="50.220000000000006" y="23.099999999999998" width="2.108" height="1.54" rx="0.6" fill="#81949d" />
+<rect x="50.220000000000006" y="25.685" width="2.108" height="1.54" rx="0.6" fill="#81949d" />
+<rect x="50.220000000000006" y="28.27" width="2.108" height="1.54" rx="0.6" fill="#81949d" />
+<rect x="53.63" y="23.099999999999998" width="2.108" height="1.54" rx="0.6" fill="#81949d" />
+<rect x="53.63" y="25.685" width="2.108" height="1.54" rx="0.6" fill="#81949d" />
+<rect x="53.63" y="28.27" width="2.108" height="1.54" rx="0.6" fill="#81949d" />
+<circle cx="51.46" cy="33.55" r="1.922" fill="#d9856e"/>
+<rect x="4.340000000000001" y="43.45" width="53.94" height="7.700000000000001" rx="1" fill="#536972" />
+<path d="M7.4399999999999995 44.550000000000004L23.56 44.550000000000004" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M7.4399999999999995 45.760000000000005L23.56 45.760000000000005" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M7.4399999999999995 46.970000000000006L23.56 46.970000000000006" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M7.4399999999999995 48.18000000000001L23.56 48.18000000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M7.4399999999999995 49.39L23.56 49.39" stroke="#263940" stroke-width="0.9" fill="none" />
+<rect x="0" y="52.25" width="62" height="2.75" rx="1" fill="#15252e" />
+<rect x="6.82" y="55" width="4.340000000000001" height="1.9250000000000003" rx="0" fill="#101e27" />
+<rect x="52.08" y="55" width="4.340000000000001" height="1.9250000000000003" rx="0" fill="#101e27" />
+<rect x="50.220000000000006" y="-15.400000000000002" width="2.79" height="9.350000000000001" rx="1" fill="#263943" />
+<rect x="49.414" y="-14.850000000000001" width="4.401999999999999" height="2.31" rx="1" fill="#a4e2aa" />
+<rect x="49.414" y="-12.265" width="4.401999999999999" height="2.31" rx="1" fill="#c6a25a" />
+<rect x="49.414" y="-9.680000000000001" width="4.401999999999999" height="2.31" rx="1" fill="#ad6351" />
+</g>
+<g transform="translate(716 196)">
+<ellipse cx="31.0" cy="62" rx="42.779999999999994" ry="6.67" fill="#071018" opacity=".6" filter="url(#blur)"/>
+<polygon points="0,0 12.4,-6.38 74.4,-6.38 62,0" fill="#84959e" stroke="#9caab0" stroke-width="0.8" />
+<polygon points="62,0 74.4,-6.38 74.4,51.62 62,58" fill="url(#side)" stroke="#546b76" stroke-width="1" />
+<rect x="0" y="0" width="62" height="58" rx="1.1159999999999999" fill="url(#panel)" stroke="#8297a0" stroke-width="1"/>
+<rect x="3.41" y="5.800000000000001" width="55.18" height="3.77" rx="1" fill="#d6dcd7" />
+<rect x="3.41" y="12.18" width="37.82" height="31.900000000000002" rx="2" fill="#21333b" stroke="#a0acb0" stroke-width="1"/>
+<rect x="5.2700000000000005" y="13.92" width="34.1" height="24.94" rx="2" fill="url(#glass)" />
+<rect x="19.22" y="13.92" width="7.4399999999999995" height="9.28" rx="1" fill="#b6c5ca" />
+<rect x="22.009999999999998" y="23.200000000000003" width="1.55" height="9.28" rx="0" fill="#8a9ba1" />
+<rect x="11.16" y="34.22" width="22.94" height="2.61" rx="1" fill="#aab6b9" />
+<rect x="16.740000000000002" y="31.32" width="11.78" height="3.19" rx="1" fill="#879a9e" />
+<polygon points="5.58,14.5 11.16,14.5 35.96,38.28 30.38,38.28" fill="#caedf4" opacity=".13"/>
+<path d="M5.58 40.019999999999996L38.44 40.019999999999996" stroke="#526975" stroke-width="1" fill="none" />
+<rect x="37.199999999999996" y="23.779999999999998" width="2.1700000000000004" height="9.860000000000001" rx="1" fill="#c1cac9" />
+<rect x="44.64" y="12.76" width="13.64" height="26.1" rx="2" fill="#233640" />
+<rect x="46.81" y="14.5" width="9.299999999999999" height="7.54" rx="1" fill="#76b0bc" />
+<path d="M47.74 16.82L54.56 16.82" stroke="#e0eddf" stroke-width="1" fill="none" />
+<rect x="46.81" y="24.36" width="2.108" height="1.624" rx="0.6" fill="#81949d" />
+<rect x="46.81" y="27.086" width="2.108" height="1.624" rx="0.6" fill="#81949d" />
+<rect x="46.81" y="29.812" width="2.108" height="1.624" rx="0.6" fill="#81949d" />
+<rect x="50.220000000000006" y="24.36" width="2.108" height="1.624" rx="0.6" fill="#81949d" />
+<rect x="50.220000000000006" y="27.086" width="2.108" height="1.624" rx="0.6" fill="#81949d" />
+<rect x="50.220000000000006" y="29.812" width="2.108" height="1.624" rx="0.6" fill="#81949d" />
+<rect x="53.63" y="24.36" width="2.108" height="1.624" rx="0.6" fill="#81949d" />
+<rect x="53.63" y="27.086" width="2.108" height="1.624" rx="0.6" fill="#81949d" />
+<rect x="53.63" y="29.812" width="2.108" height="1.624" rx="0.6" fill="#81949d" />
+<circle cx="51.46" cy="35.38" r="1.922" fill="#d9856e"/>
+<rect x="4.340000000000001" y="45.82" width="53.94" height="8.120000000000001" rx="1" fill="#536972" />
+<path d="M7.4399999999999995 46.980000000000004L23.56 46.980000000000004" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M7.4399999999999995 48.25600000000001L23.56 48.25600000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M7.4399999999999995 49.532000000000004L23.56 49.532000000000004" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M7.4399999999999995 50.80800000000001L23.56 50.80800000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M7.4399999999999995 52.084L23.56 52.084" stroke="#263940" stroke-width="0.9" fill="none" />
+<rect x="0" y="55.099999999999994" width="62" height="2.9000000000000004" rx="1" fill="#15252e" />
+<rect x="6.82" y="58" width="4.340000000000001" height="2.0300000000000002" rx="0" fill="#101e27" />
+<rect x="52.08" y="58" width="4.340000000000001" height="2.0300000000000002" rx="0" fill="#101e27" />
+<rect x="50.220000000000006" y="-16.240000000000002" width="2.79" height="9.860000000000001" rx="1" fill="#263943" />
+<rect x="49.414" y="-15.66" width="4.401999999999999" height="2.436" rx="1" fill="#a4e2aa" />
+<rect x="49.414" y="-12.934000000000001" width="4.401999999999999" height="2.436" rx="1" fill="#c6a25a" />
+<rect x="49.414" y="-10.208" width="4.401999999999999" height="2.436" rx="1" fill="#ad6351" />
+</g>
+<g transform="translate(384 180)">
+<ellipse cx="52.5" cy="101" rx="72.44999999999999" ry="11.155000000000001" fill="#071018" opacity=".6" filter="url(#blur)"/>
+<polygon points="0,0 -21.0,-10.67 84.0,-10.67 105,0" fill="#84959e" stroke="#9caab0" stroke-width="0.8" />
+<polygon points="0,0 -21.0,-10.67 -21.0,86.33 0,97" fill="url(#side)" stroke="#546b76" stroke-width="1" />
+<rect x="0" y="0" width="105" height="97" rx="1.89" fill="url(#panel)" stroke="#8297a0" stroke-width="1"/>
+<rect x="5.775" y="9.700000000000001" width="93.45" height="6.305000000000001" rx="1" fill="#d6dcd7" />
+<rect x="5.775" y="20.37" width="64.05" height="53.35" rx="2" fill="#21333b" stroke="#a0acb0" stroke-width="1"/>
+<rect x="8.925" y="23.279999999999998" width="57.75000000000001" height="41.71" rx="2" fill="url(#glass)" />
+<rect x="32.55" y="23.279999999999998" width="12.6" height="15.52" rx="1" fill="#b6c5ca" />
+<rect x="37.275" y="38.800000000000004" width="2.625" height="15.52" rx="0" fill="#8a9ba1" />
+<rect x="18.9" y="57.23" width="38.85" height="4.365" rx="1" fill="#aab6b9" />
+<rect x="28.35" y="52.38" width="19.95" height="5.335" rx="1" fill="#879a9e" />
+<polygon points="9.45,24.25 18.9,24.25 60.9,64.02 51.449999999999996,64.02" fill="#caedf4" opacity=".13"/>
+<path d="M9.45 66.92999999999999L65.1 66.92999999999999" stroke="#526975" stroke-width="1" fill="none" />
+<rect x="63.0" y="39.769999999999996" width="3.6750000000000003" height="16.490000000000002" rx="1" fill="#c1cac9" />
+<rect x="75.6" y="21.34" width="23.1" height="43.65" rx="2" fill="#233640" />
+<rect x="79.275" y="24.25" width="15.75" height="12.610000000000001" rx="1" fill="#76b0bc" />
+<path d="M80.85000000000001 28.13L92.4 28.13" stroke="#e0eddf" stroke-width="1" fill="none" />
+<rect x="79.275" y="40.74" width="3.5700000000000003" height="2.716" rx="0.6" fill="#81949d" />
+<rect x="79.275" y="45.299" width="3.5700000000000003" height="2.716" rx="0.6" fill="#81949d" />
+<rect x="79.275" y="49.858000000000004" width="3.5700000000000003" height="2.716" rx="0.6" fill="#81949d" />
+<rect x="85.05000000000001" y="40.74" width="3.5700000000000003" height="2.716" rx="0.6" fill="#81949d" />
+<rect x="85.05000000000001" y="45.299" width="3.5700000000000003" height="2.716" rx="0.6" fill="#81949d" />
+<rect x="85.05000000000001" y="49.858000000000004" width="3.5700000000000003" height="2.716" rx="0.6" fill="#81949d" />
+<rect x="90.825" y="40.74" width="3.5700000000000003" height="2.716" rx="0.6" fill="#81949d" />
+<rect x="90.825" y="45.299" width="3.5700000000000003" height="2.716" rx="0.6" fill="#81949d" />
+<rect x="90.825" y="49.858000000000004" width="3.5700000000000003" height="2.716" rx="0.6" fill="#81949d" />
+<circle cx="87.14999999999999" cy="59.17" r="3.255" fill="#d9856e"/>
+<rect x="7.3500000000000005" y="76.63000000000001" width="91.35" height="13.580000000000002" rx="1" fill="#536972" />
+<path d="M12.6 78.57000000000001L39.9 78.57000000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M12.6 80.70400000000001L39.9 80.70400000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M12.6 82.83800000000001L39.9 82.83800000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M12.6 84.97200000000001L39.9 84.97200000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M12.6 87.10600000000001L39.9 87.10600000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<rect x="0" y="92.14999999999999" width="105" height="4.8500000000000005" rx="1" fill="#15252e" />
+<rect x="11.55" y="97" width="7.3500000000000005" height="3.3950000000000005" rx="0" fill="#101e27" />
+<rect x="88.2" y="97" width="7.3500000000000005" height="3.3950000000000005" rx="0" fill="#101e27" />
+<rect x="85.05000000000001" y="-27.160000000000004" width="4.725" height="16.490000000000002" rx="1" fill="#263943" />
+<rect x="83.685" y="-26.189999999999998" width="7.454999999999999" height="4.074" rx="1" fill="#a4e2aa" />
+<rect x="83.685" y="-21.630999999999997" width="7.454999999999999" height="4.074" rx="1" fill="#c6a25a" />
+<rect x="83.685" y="-17.071999999999996" width="7.454999999999999" height="4.074" rx="1" fill="#ad6351" />
+<text x="10.5" y="14.549999999999999" fill="#293c46" font-family="monospace" font-weight="700" font-size="7">CNC / 02</text>
+</g>
+<g transform="translate(788 175)">
+<ellipse cx="55.5" cy="114" rx="76.58999999999999" ry="12.65" fill="#071018" opacity=".6" filter="url(#blur)"/>
+<polygon points="0,0 22.200000000000003,-12.1 133.2,-12.1 111,0" fill="#84959e" stroke="#9caab0" stroke-width="0.8" />
+<polygon points="111,0 133.2,-12.1 133.2,97.9 111,110" fill="url(#side)" stroke="#546b76" stroke-width="1" />
+<rect x="0" y="0" width="111" height="110" rx="1.9979999999999998" fill="url(#panel)" stroke="#8297a0" stroke-width="1"/>
+<rect x="6.105" y="11.0" width="98.79" height="7.15" rx="1" fill="#d6dcd7" />
+<rect x="6.105" y="23.099999999999998" width="67.71" height="60.50000000000001" rx="2" fill="#21333b" stroke="#a0acb0" stroke-width="1"/>
+<rect x="9.435" y="26.4" width="61.050000000000004" height="47.3" rx="2" fill="url(#glass)" />
+<rect x="34.41" y="26.4" width="13.32" height="17.6" rx="1" fill="#b6c5ca" />
+<rect x="39.405" y="44.0" width="2.7750000000000004" height="17.6" rx="0" fill="#8a9ba1" />
+<rect x="19.98" y="64.89999999999999" width="41.07" height="4.95" rx="1" fill="#aab6b9" />
+<rect x="29.970000000000002" y="59.400000000000006" width="21.09" height="6.05" rx="1" fill="#879a9e" />
+<polygon points="9.99,27.5 19.98,27.5 64.38,72.60000000000001 54.39,72.60000000000001" fill="#caedf4" opacity=".13"/>
+<path d="M9.99 75.89999999999999L68.82 75.89999999999999" stroke="#526975" stroke-width="1" fill="none" />
+<rect x="66.6" y="45.099999999999994" width="3.8850000000000002" height="18.700000000000003" rx="1" fill="#c1cac9" />
+<rect x="79.92" y="24.2" width="24.42" height="49.5" rx="2" fill="#233640" />
+<rect x="83.805" y="27.5" width="16.65" height="14.3" rx="1" fill="#76b0bc" />
+<path d="M85.47 31.9L97.68 31.9" stroke="#e0eddf" stroke-width="1" fill="none" />
+<rect x="83.805" y="46.199999999999996" width="3.7740000000000005" height="3.08" rx="0.6" fill="#81949d" />
+<rect x="83.805" y="51.37" width="3.7740000000000005" height="3.08" rx="0.6" fill="#81949d" />
+<rect x="83.805" y="56.54" width="3.7740000000000005" height="3.08" rx="0.6" fill="#81949d" />
+<rect x="89.91000000000001" y="46.199999999999996" width="3.7740000000000005" height="3.08" rx="0.6" fill="#81949d" />
+<rect x="89.91000000000001" y="51.37" width="3.7740000000000005" height="3.08" rx="0.6" fill="#81949d" />
+<rect x="89.91000000000001" y="56.54" width="3.7740000000000005" height="3.08" rx="0.6" fill="#81949d" />
+<rect x="96.015" y="46.199999999999996" width="3.7740000000000005" height="3.08" rx="0.6" fill="#81949d" />
+<rect x="96.015" y="51.37" width="3.7740000000000005" height="3.08" rx="0.6" fill="#81949d" />
+<rect x="96.015" y="56.54" width="3.7740000000000005" height="3.08" rx="0.6" fill="#81949d" />
+<circle cx="92.13" cy="67.1" r="3.441" fill="#d9856e"/>
+<rect x="7.7700000000000005" y="86.9" width="96.57" height="15.400000000000002" rx="1" fill="#536972" />
+<path d="M13.32 89.10000000000001L42.18 89.10000000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M13.32 91.52000000000001L42.18 91.52000000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M13.32 93.94000000000001L42.18 93.94000000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M13.32 96.36000000000001L42.18 96.36000000000001" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M13.32 98.78L42.18 98.78" stroke="#263940" stroke-width="0.9" fill="none" />
+<rect x="0" y="104.5" width="111" height="5.5" rx="1" fill="#15252e" />
+<rect x="12.21" y="110" width="7.7700000000000005" height="3.8500000000000005" rx="0" fill="#101e27" />
+<rect x="93.24" y="110" width="7.7700000000000005" height="3.8500000000000005" rx="0" fill="#101e27" />
+<rect x="89.91000000000001" y="-30.800000000000004" width="4.995" height="18.700000000000003" rx="1" fill="#263943" />
+<rect x="88.467" y="-29.700000000000003" width="7.880999999999999" height="4.62" rx="1" fill="#a4e2aa" />
+<rect x="88.467" y="-24.53" width="7.880999999999999" height="4.62" rx="1" fill="#c6a25a" />
+<rect x="88.467" y="-19.360000000000003" width="7.880999999999999" height="4.62" rx="1" fill="#ad6351" />
+<text x="11.100000000000001" y="16.5" fill="#293c46" font-family="monospace" font-weight="700" font-size="7">CNC / 03</text>
+</g>
+<g transform="translate(227 155)">
+<ellipse cx="78.0" cy="161" rx="107.63999999999999" ry="18.055" fill="#071018" opacity=".6" filter="url(#blur)"/>
+<polygon points="0,0 -31.200000000000003,-17.27 124.8,-17.27 156,0" fill="#84959e" stroke="#9caab0" stroke-width="0.8" />
+<polygon points="0,0 -31.200000000000003,-17.27 -31.200000000000003,139.73 0,157" fill="url(#side)" stroke="#546b76" stroke-width="1" />
+<rect x="0" y="0" width="156" height="157" rx="2.808" fill="url(#panel)" stroke="#8297a0" stroke-width="1"/>
+<rect x="8.58" y="15.700000000000001" width="138.84" height="10.205" rx="1" fill="#d6dcd7" />
+<rect x="8.58" y="32.97" width="95.16" height="86.35000000000001" rx="2" fill="#21333b" stroke="#a0acb0" stroke-width="1"/>
+<rect x="13.260000000000002" y="37.68" width="85.80000000000001" height="67.51" rx="2" fill="url(#glass)" />
+<rect x="48.36" y="37.68" width="18.72" height="25.12" rx="1" fill="#b6c5ca" />
+<rect x="55.379999999999995" y="62.800000000000004" width="3.9000000000000004" height="25.12" rx="0" fill="#8a9ba1" />
+<rect x="28.08" y="92.63" width="57.72" height="7.0649999999999995" rx="1" fill="#aab6b9" />
+<rect x="42.120000000000005" y="84.78" width="29.64" height="8.635" rx="1" fill="#879a9e" />
+<polygon points="14.04,39.25 28.08,39.25 90.47999999999999,103.62 76.44,103.62" fill="#caedf4" opacity=".13"/>
+<path d="M14.04 108.33L96.72 108.33" stroke="#526975" stroke-width="1" fill="none" />
+<rect x="93.6" y="64.36999999999999" width="5.460000000000001" height="26.69" rx="1" fill="#c1cac9" />
+<rect x="112.32" y="34.54" width="34.32" height="70.65" rx="2" fill="#233640" />
+<rect x="117.78" y="39.25" width="23.4" height="20.41" rx="1" fill="#76b0bc" />
+<path d="M120.12 45.529999999999994L137.28 45.529999999999994" stroke="#e0eddf" stroke-width="1" fill="none" />
+<rect x="117.78" y="65.94" width="5.304" height="4.396" rx="0.6" fill="#81949d" />
+<rect x="117.78" y="73.31899999999999" width="5.304" height="4.396" rx="0.6" fill="#81949d" />
+<rect x="117.78" y="80.69800000000001" width="5.304" height="4.396" rx="0.6" fill="#81949d" />
+<rect x="126.36000000000001" y="65.94" width="5.304" height="4.396" rx="0.6" fill="#81949d" />
+<rect x="126.36000000000001" y="73.31899999999999" width="5.304" height="4.396" rx="0.6" fill="#81949d" />
+<rect x="126.36000000000001" y="80.69800000000001" width="5.304" height="4.396" rx="0.6" fill="#81949d" />
+<rect x="134.94" y="65.94" width="5.304" height="4.396" rx="0.6" fill="#81949d" />
+<rect x="134.94" y="73.31899999999999" width="5.304" height="4.396" rx="0.6" fill="#81949d" />
+<rect x="134.94" y="80.69800000000001" width="5.304" height="4.396" rx="0.6" fill="#81949d" />
+<circle cx="129.48" cy="95.77" r="4.836" fill="#d9856e"/>
+<rect x="10.920000000000002" y="124.03" width="135.72" height="21.98" rx="1" fill="#536972" />
+<path d="M18.72 127.17L59.28 127.17" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M18.72 130.62400000000002L59.28 130.62400000000002" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M18.72 134.078L59.28 134.078" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M18.72 137.532L59.28 137.532" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M18.72 140.986L59.28 140.986" stroke="#263940" stroke-width="0.9" fill="none" />
+<rect x="0" y="149.15" width="156" height="7.8500000000000005" rx="1" fill="#15252e" />
+<rect x="17.16" y="157" width="10.920000000000002" height="5.495" rx="0" fill="#101e27" />
+<rect x="131.04" y="157" width="10.920000000000002" height="5.495" rx="0" fill="#101e27" />
+<rect x="126.36000000000001" y="-43.96" width="7.02" height="26.69" rx="1" fill="#263943" />
+<rect x="124.33200000000001" y="-42.39" width="11.075999999999999" height="6.594" rx="1" fill="#a4e2aa" />
+<rect x="124.33200000000001" y="-35.011" width="11.075999999999999" height="6.594" rx="1" fill="#c6a25a" />
+<rect x="124.33200000000001" y="-27.631999999999998" width="11.075999999999999" height="6.594" rx="1" fill="#ad6351" />
+<text x="15.600000000000001" y="23.55" fill="#293c46" font-family="monospace" font-weight="700" font-size="8.112">CNC / 01</text>
+</g>
+<g transform="translate(925 141)">
+<ellipse cx="92.5" cy="192" rx="127.64999999999999" ry="21.62" fill="#071018" opacity=".6" filter="url(#blur)"/>
+<polygon points="0,0 37.0,-20.68 222.0,-20.68 185,0" fill="#84959e" stroke="#9caab0" stroke-width="0.8" />
+<polygon points="185,0 222.0,-20.68 222.0,167.32 185,188" fill="url(#side)" stroke="#546b76" stroke-width="1" />
+<rect x="0" y="0" width="185" height="188" rx="3.3299999999999996" fill="url(#panel)" stroke="#8297a0" stroke-width="1"/>
+<rect x="10.175" y="18.8" width="164.65" height="12.22" rx="1" fill="#d6dcd7" />
+<rect x="10.175" y="39.48" width="112.85" height="103.4" rx="2" fill="#21333b" stroke="#a0acb0" stroke-width="1"/>
+<rect x="15.725000000000001" y="45.12" width="101.75000000000001" height="80.84" rx="2" fill="url(#glass)" />
+<rect x="57.35" y="45.12" width="22.2" height="30.080000000000002" rx="1" fill="#b6c5ca" />
+<rect x="65.675" y="75.2" width="4.625" height="30.080000000000002" rx="0" fill="#8a9ba1" />
+<rect x="33.3" y="110.91999999999999" width="68.45" height="8.459999999999999" rx="1" fill="#aab6b9" />
+<rect x="49.95" y="101.52000000000001" width="35.15" height="10.34" rx="1" fill="#879a9e" />
+<polygon points="16.65,47.0 33.3,47.0 107.3,124.08000000000001 90.64999999999999,124.08000000000001" fill="#caedf4" opacity=".13"/>
+<path d="M16.65 129.72L114.7 129.72" stroke="#526975" stroke-width="1" fill="none" />
+<rect x="111.0" y="77.08" width="6.4750000000000005" height="31.96" rx="1" fill="#c1cac9" />
+<rect x="133.2" y="41.36" width="40.7" height="84.60000000000001" rx="2" fill="#233640" />
+<rect x="139.675" y="47.0" width="27.75" height="24.44" rx="1" fill="#76b0bc" />
+<path d="M142.45000000000002 54.519999999999996L162.8 54.519999999999996" stroke="#e0eddf" stroke-width="1" fill="none" />
+<rect x="139.675" y="78.96" width="6.29" height="5.264" rx="0.6" fill="#81949d" />
+<rect x="139.675" y="87.79599999999999" width="6.29" height="5.264" rx="0.6" fill="#81949d" />
+<rect x="139.675" y="96.632" width="6.29" height="5.264" rx="0.6" fill="#81949d" />
+<rect x="149.85000000000002" y="78.96" width="6.29" height="5.264" rx="0.6" fill="#81949d" />
+<rect x="149.85000000000002" y="87.79599999999999" width="6.29" height="5.264" rx="0.6" fill="#81949d" />
+<rect x="149.85000000000002" y="96.632" width="6.29" height="5.264" rx="0.6" fill="#81949d" />
+<rect x="160.025" y="78.96" width="6.29" height="5.264" rx="0.6" fill="#81949d" />
+<rect x="160.025" y="87.79599999999999" width="6.29" height="5.264" rx="0.6" fill="#81949d" />
+<rect x="160.025" y="96.632" width="6.29" height="5.264" rx="0.6" fill="#81949d" />
+<circle cx="153.54999999999998" cy="114.67999999999999" r="5.735" fill="#d9856e"/>
+<rect x="12.950000000000001" y="148.52" width="160.95" height="26.320000000000004" rx="1" fill="#536972" />
+<path d="M22.2 152.28L70.3 152.28" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M22.2 156.41600000000003L70.3 156.41600000000003" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M22.2 160.55200000000002L70.3 160.55200000000002" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M22.2 164.68800000000002L70.3 164.68800000000002" stroke="#263940" stroke-width="0.9" fill="none" />
+<path d="M22.2 168.824L70.3 168.824" stroke="#263940" stroke-width="0.9" fill="none" />
+<rect x="0" y="178.6" width="185" height="9.4" rx="1" fill="#15252e" />
+<rect x="20.35" y="188" width="12.950000000000001" height="6.580000000000001" rx="0" fill="#101e27" />
+<rect x="155.4" y="188" width="12.950000000000001" height="6.580000000000001" rx="0" fill="#101e27" />
+<rect x="149.85000000000002" y="-52.64" width="8.325" height="31.96" rx="1" fill="#263943" />
+<rect x="147.44500000000002" y="-50.760000000000005" width="13.134999999999998" height="7.896000000000001" rx="1" fill="#a4e2aa" />
+<rect x="147.44500000000002" y="-41.92400000000001" width="13.134999999999998" height="7.896000000000001" rx="1" fill="#c6a25a" />
+<rect x="147.44500000000002" y="-33.08800000000001" width="13.134999999999998" height="7.896000000000001" rx="1" fill="#ad6351" />
+<text x="18.5" y="28.2" fill="#293c46" font-family="monospace" font-weight="700" font-size="9.62">CNC / 04</text>
+</g>
+<rect x="1024" y="350" width="125" height="5" rx="2" fill="#bd934e" />
+<rect x="1024" y="368" width="125" height="5" rx="2" fill="#957341" />
+<rect x="1024" y="346" width="6" height="45" rx="1" fill="url(#hazard)" />
+<rect x="1143" y="346" width="6" height="45" rx="1" fill="url(#hazard)" />
+<rect x="142" y="342" width="120" height="5" rx="2" fill="#bd934e" />
+<rect x="142" y="360" width="120" height="5" rx="2" fill="#957341" />
+<rect x="142" y="338" width="6" height="45" rx="1" fill="url(#hazard)" />
+<rect x="256" y="338" width="6" height="45" rx="1" fill="url(#hazard)" />
+<path d="M835 175V160Q835 153 842 153H855V161H844V175Z" fill="#536a76" stroke="#a3b3b9" stroke-width="1"/>
+<path d="M1060 134V112Q1060 101 1071 101H1101V115H1075V134Z" fill="#536a76" stroke="#a3b3b9" stroke-width="1.4"/>
+<rect x="1094" y="97" width="13" height="22" rx="2" fill="#6d838b" />
+<polygon points="92,335 185,330 215,350 119,357" fill="#869294" stroke="#a6b2b2" stroke-width="1" />
+<rect x="105" y="352" width="5" height="32" rx="1" fill="#435862" />
+<rect x="200" y="347" width="5" height="32" rx="1" fill="#435862" />
+<rect x="126" y="358" width="5" height="32" rx="1" fill="#435862" />
+<rect x="208" y="351" width="5" height="32" rx="1" fill="#435862" />
+<rect x="120" y="337" width="12" height="6" rx="1" fill="#2c4552" />
+<rect x="138" y="337" width="12" height="6" rx="1" fill="#2c4552" />
+<rect x="156" y="337" width="12" height="6" rx="1" fill="#2c4552" />
+<rect x="174" y="337" width="12" height="6" rx="1" fill="#2c4552" />
+<ellipse cx="630" cy="251" rx="240" ry="35" fill="url(#windowLight)" opacity=".8"/>
+<ellipse cx="650" cy="364" rx="240" ry="48" fill="url(#light)" opacity=".17"/>
+<rect x="0" y="0" width="1200" height="440" rx="0" fill="url(#fade)" />
+</svg>

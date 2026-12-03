@@ -1,0 +1,2467 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OEE / CNC | Factory Floor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="factory-ui.css" />
+  <style>
+    /* =========================================================
+       สไตล์เฉพาะส่วน DIGITAL TWIN (รองรับทั้งโหมดมืด & โหมดสว่าง)
+    ========================================================== */
+    .dt-card {
+      position: relative;
+      background: linear-gradient(180deg, #0b1220 0%, #070c16 100%);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 16px;
+      padding: 18px 20px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.14);
+      overflow: hidden;
+      color: #f1f5f9;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+    }
+
+    .dt-card::before,
+    .dt-card::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      pointer-events: none;
+    }
+
+    .dt-card::before {
+      top: 0;
+      left: 0;
+      border-top: 2px solid #00e5ff;
+      border-left: 2px solid #00e5ff;
+      border-top-left-radius: 16px;
+    }
+
+    .dt-card::after {
+      bottom: 0;
+      right: 0;
+      border-bottom: 2px solid #00e5ff;
+      border-right: 2px solid #00e5ff;
+      border-bottom-right-radius: 16px;
+    }
+
+    .dt-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .dt-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .dt-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dt-subtitle {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin: 0;
+    }
+
+    .sensor-badges-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sensor-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+    }
+
+    .sensor-badge .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #475569;
+      transition: all 0.2s ease;
+    }
+
+    .sensor-badge.detected {
+      background: rgba(0, 229, 255, 0.15);
+      border-color: #00e5ff;
+      color: #00e5ff;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.3);
+    }
+
+    .sensor-badge.detected .badge-dot {
+      background: #00e5ff;
+      box-shadow: 0 0 10px #00e5ff;
+      animation: dtBadgeDotBlink 0.42s infinite alternate;
+    }
+
+    @keyframes dtBadgeDotBlink {
+      from { opacity: 1; transform: scale(1.18); }
+      to { opacity: 0.35; transform: scale(0.85); }
+    }
+
+    .dt-stage-viewport {
+      position: relative;
+      width: 100%;
+      background: #060b14;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.85);
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .dt-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 390px;
+      user-select: none;
+    }
+
+    .stage-telemetry-overlay {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+    }
+
+    .telemetry-tag {
+      background: rgba(6, 11, 20, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #38bdf8;
+      padding: 4px 10px;
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+    }
+
+    .telemetry-tag.line-online {
+      border-color: #22c55e;
+      color: #4ade80;
+    }
+
+    /* ไฟเซนเซอร์กะพริบ + วงคลื่นแผ่ออกมา */
+    .sensor-led-core {
+      fill: #1e293b;
+      stroke: #64748b;
+      stroke-width: 1.5;
+      transition: fill 0.15s ease, stroke 0.15s ease;
+    }
+
+    .sensor-node.active .sensor-led-core {
+      fill: #00e5ff;
+      stroke: #ffffff;
+      animation: dtSensorCoreBlink 0.36s infinite alternate;
+    }
+
+    .sensor-ripple {
+      fill: none;
+      stroke: #00e5ff;
+      stroke-width: 2;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sensor-node.active .sensor-ripple-1 {
+      animation: dtSensorRippleExpand 1.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    .sensor-node.active .sensor-ripple-2 {
+      animation: dtSensorRippleExpand 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.52s infinite;
+    }
+
+    @keyframes dtSensorCoreBlink {
+      0% {
+        fill: #00e5ff;
+        filter: drop-shadow(0 0 8px #00e5ff);
+      }
+      100% {
+        fill: #7dd3fc;
+        filter: drop-shadow(0 0 2px #0284c7);
+      }
+    }
+
+    @keyframes dtSensorCoreBlinkLight {
+      0% {
+        fill: #0284c7;
+        filter: drop-shadow(0 0 7px rgba(2, 132, 199, 0.75));
+      }
+      100% {
+        fill: #38bdf8;
+        filter: drop-shadow(0 0 2px rgba(2, 132, 199, 0.35));
+      }
+    }
+
+    @keyframes dtSensorRippleExpand {
+      0% {
+        r: 7;
+        opacity: 0.95;
+        stroke-width: 2.2;
+      }
+      100% {
+        r: 34;
+        opacity: 0;
+        stroke-width: 0.5;
+      }
+    }
+
+    /* หัวเจาะ CNC เลื่อนลง / เลื่อนขึ้น */
+    .cnc-spindle-head {
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cnc-spindle-head.drilling {
+      transform: translateY(15px);
+    }
+
+    .drill-spark {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .cnc-spindle-head.drilling .drill-spark {
+      opacity: 1;
+      animation: dtSparkPulse 0.25s infinite alternate;
+    }
+
+    @keyframes dtSparkPulse {
+      from { r: 2.5; opacity: 0.6; }
+      to { r: 5.5; opacity: 1; }
+    }
+
+    /* แถบปุ่มควบคุม Digital Twin */
+    .dt-controls-bar {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .dt-control-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .dt-control-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-right: 2px;
+    }
+
+    .btn-dt {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      background: rgba(15, 23, 42, 0.92);
+      color: #f1f5f9;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .btn-dt:hover {
+      border-color: #00e5ff;
+      background: rgba(56, 189, 248, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .btn-dt.btn-dt-primary {
+      background: linear-gradient(135deg, #0284c7, #00b4d8);
+      border-color: #00e5ff;
+      color: #030712;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.28);
+    }
+
+    .btn-dt.btn-dt-primary.running {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: #fbbf24;
+      color: #030712;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-dt.btn-dt-reset {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .btn-dt.btn-dt-reset:hover {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: #ef4444;
+    }
+
+    .sensor-test-box {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(6, 11, 20, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .sensor-test-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #38bdf8;
+      padding: 0 8px;
+    }
+
+    .btn-sensor-step {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      background: transparent;
+      color: #94a3b8;
+      transition: all 0.15s ease;
+    }
+
+    .btn-sensor-step:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+    }
+
+    .btn-sensor-step.in-btn.active {
+      background: #00e5ff;
+      color: #030712;
+      font-weight: 800;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
+    }
+
+    .btn-sensor-step.out-btn.active {
+      background: rgba(148, 163, 184, 0.22);
+      color: #f8fafc;
+    }
+
+    /* =========================================================
+       ชุดสีโหมดสว่าง (LIGHT MODE OVERRIDES) สำหรับ DIGITAL TWIN & SVG
+    ========================================================== */
+    html[data-theme="light"] .dt-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border-color: rgba(2, 132, 199, 0.28);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      color: #0f172a;
+    }
+
+    html[data-theme="light"] .dt-card::before {
+      border-top-color: #0284c7;
+      border-left-color: #0284c7;
+    }
+
+    html[data-theme="light"] .dt-card::after {
+      border-bottom-color: #0284c7;
+      border-right-color: #0284c7;
+    }
+
+    html[data-theme="light"] .dt-title {
+      color: #0f172a;
+    }
+
+    html[data-theme="light"] .dt-subtitle {
+      color: #475569;
+    }
+
+    html[data-theme="light"] .sensor-badge {
+      background: #f1f5f9;
+      border-color: rgba(100, 116, 139, 0.3);
+      color: #475569;
+    }
+
+    html[data-theme="light"] .sensor-badge .badge-dot {
+      background: #94a3b8;
+    }
+
+    html[data-theme="light"] .sensor-badge.detected {
+      background: rgba(2, 132, 199, 0.12);
+      border-color: #0284c7;
+      color: #0369a1;
+      box-shadow: 0 0 14px rgba(2, 132, 199, 0.2);
+    }
+
+    html[data-theme="light"] .sensor-badge.detected .badge-dot {
+      background: #0284c7;
+      box-shadow: 0 0 8px rgba(2, 132, 199, 0.65);
+    }
+
+    html[data-theme="light"] .dt-stage-viewport {
+      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+      border-color: rgba(2, 132, 199, 0.28);
+      box-shadow: inset 0 2px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    html[data-theme="light"] .telemetry-tag {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(2, 132, 199, 0.32);
+      color: #0369a1;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+
+    html[data-theme="light"] .telemetry-tag.line-online {
+      border-color: #16a34a;
+      color: #15803d;
+    }
+
+    html[data-theme="light"] .dt-grid-lines {
+      stroke: rgba(2, 132, 199, 0.14);
+    }
+
+    html[data-theme="light"] .dt-base-poly {
+      fill: url(#dtBaseBodyGradLight);
+      stroke: #0284c7;
+    }
+
+    html[data-theme="light"] .dt-rail-poly {
+      fill: url(#dtRailHatchPatternLight);
+      stroke: #0284c7;
+    }
+
+    html[data-theme="light"] .dt-track-guide {
+      stroke: rgba(2, 132, 199, 0.42);
+    }
+
+    html[data-theme="light"] .dt-station-label {
+      fill: #0369a1;
+    }
+
+    html[data-theme="light"] .dt-cnc-part {
+      fill: #e2e8f0;
+      stroke: #0284c7;
+    }
+
+    html[data-theme="light"] .dt-cnc-column {
+      fill: url(#dtCncColumnGradLight);
+      stroke: #0284c7;
+    }
+
+    html[data-theme="light"] .dt-cnc-rail {
+      stroke: #0284c7;
+    }
+
+    html[data-theme="light"] .dt-spindle-box {
+      fill: #f1f5f9;
+      stroke: #0284c7;
+    }
+
+    html[data-theme="light"] .dt-spindle-chuck {
+      fill: #cbd5e1;
+      stroke: #0284c7;
+    }
+
+    html[data-theme="light"] .dt-drill-bit {
+      fill: #0284c7;
+      stroke: #0369a1;
+    }
+
+    html[data-theme="light"] .drill-spark {
+      fill: #f59e0b;
+    }
+
+    html[data-theme="light"] .dt-sensor-label {
+      fill: #334155;
+    }
+
+    html[data-theme="light"] .sensor-node.active .dt-sensor-label {
+      fill: #0369a1;
+    }
+
+    html[data-theme="light"] .sensor-led-core {
+      fill: #cbd5e1;
+      stroke: #475569;
+    }
+
+    html[data-theme="light"] .sensor-node.active .sensor-led-core {
+      fill: #0284c7;
+      stroke: #0369a1;
+      animation: dtSensorCoreBlinkLight 0.36s infinite alternate;
+    }
+
+    html[data-theme="light"] .sensor-ripple {
+      stroke: #0284c7;
+    }
+
+    html[data-theme="light"] .dt-workpiece-body {
+      fill: url(#dtWorkpieceGradLight);
+      stroke: #0c4a6e;
+    }
+
+    html[data-theme="light"] .dt-workpiece-glint {
+      stroke: #e0f2fe;
+      opacity: 0.95;
+    }
+
+    html[data-theme="light"] .dt-controls-bar {
+      border-top-color: rgba(15, 23, 42, 0.12);
+    }
+
+    html[data-theme="light"] .dt-control-label {
+      color: #475569;
+    }
+
+    html[data-theme="light"] .btn-dt {
+      background: #ffffff;
+      border-color: rgba(2, 132, 199, 0.35);
+      color: #0f172a;
+    }
+
+    html[data-theme="light"] .btn-dt:hover {
+      background: #e0f2fe;
+      border-color: #0284c7;
+    }
+
+    html[data-theme="light"] .btn-dt.btn-dt-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #0284c7;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    }
+
+    html[data-theme="light"] .btn-dt.btn-dt-primary.running {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: #d97706;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+    }
+
+    html[data-theme="light"] .btn-dt.btn-dt-reset {
+      background: #fef2f2;
+      border-color: rgba(220, 38, 38, 0.38);
+      color: #dc2626;
+    }
+
+    html[data-theme="light"] .btn-dt.btn-dt-reset:hover {
+      background: #fee2e2;
+      border-color: #dc2626;
+    }
+
+    html[data-theme="light"] .sensor-test-box {
+      background: #f1f5f9;
+      border-color: rgba(100, 116, 139, 0.28);
+    }
+
+    html[data-theme="light"] .sensor-test-tag {
+      color: #0369a1;
+    }
+
+    html[data-theme="light"] .btn-sensor-step {
+      color: #475569;
+    }
+
+    html[data-theme="light"] .btn-sensor-step:hover {
+      background: rgba(15, 23, 42, 0.06);
+      color: #0f172a;
+    }
+
+    html[data-theme="light"] .btn-sensor-step.in-btn.active {
+      background: #0284c7;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+    }
+
+    html[data-theme="light"] .btn-sensor-step.out-btn.active {
+      background: #cbd5e1;
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    /* แถบปุ่มจำลองเซ็นเซอร์ OEE จริง (1 -> 2 -> 3) */
+    .sim-sensor-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sim-sensor-bar .btn {
+      flex: 1 1 200px;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .sim-sensor-bar .btn.sim-step-ready {
+      box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.45), 0 6px 18px rgba(14, 165, 233, 0.25);
+      transform: translateY(-1px);
+    }
+
+    html[data-theme="light"] .sim-sensor-bar .btn.sim-step-ready {
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.55), 0 6px 16px rgba(2, 132, 199, 0.22);
+    }
+
+    .sim-sensor-bar .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+  </style>
+  <link rel="stylesheet" href="twin-v6.css" />
+  <link rel="stylesheet" href="vision-qc.css" />
+  <link rel="stylesheet" href="workspace-v8.css" />
+  <link rel="stylesheet" href="workspace-v81.css" />
+</head>
+<body>
+  <div class="factory-backdrop" aria-hidden="true"></div>
+  <div class="factory-pointer" aria-hidden="true"></div>
+  <div class="scroll-indicator" aria-hidden="true"></div>
+
+  <!-- ==========================================
+       หน้าต่างเลือกบทบาทก่อนเข้าใช้งาน (พนักงาน vs ผู้จัดการ)
+  =========================================== -->
+  <div id="welcomeRoleGate" class="welcome-gate-backdrop open">
+    <div class="welcome-gate-card">
+      <div class="welcome-gate-badge">
+        <span class="brand-dot"></span>
+        <span>OEE-CNC SMART PRODUCTION LINE</span>
+      </div>
+      <div class="welcome-factory-preview" aria-hidden="true"><span>FACTORY FLOOR / 01</span></div>
+      <h1 class="welcome-gate-title">ยินดีต้อนรับสู่ระบบติดตามผล OEE</h1>
+      <p class="welcome-gate-sub">กรุณาเลือกสถานะผู้ใช้งานก่อนเข้าสู่ระบบ</p>
+
+      <div class="welcome-role-grid">
+        <button type="button" id="btnChooseVisitor" class="role-select-card">
+          <div>
+            <div class="role-card-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 25h26M10 25v-5a10 10 0 0 1 20 0v5M17 10v10M23 10v10M14 29q6 9 12 0" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 25h30v3H5z"/></svg></div>
+            <div class="role-card-title">พนักงาน (Operator)</div>
+            <p class="role-card-desc">
+              เข้าดูรายการผลิต บันทึกตรวจสอบคุณภาพชิ้นงาน (ค่า Q) แยก Station 1 - 2 และแนบรูปภาพหลักฐาน (ไม่ต้องใช้รหัสผ่าน)
+            </p>
+          </div>
+          <span class="role-card-cta cta-visitor">เข้าสู่ระบบในฐานะพนักงาน ➔</span>
+        </button>
+
+        <button type="button" id="btnChooseManager" class="role-select-card manager-card">
+          <div>
+            <div class="role-card-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="10" width="24" height="25" rx="3"/><path d="M15 10V6h10v4M14 28V20m6 8V16m6 12V22" stroke-linecap="round"/></svg></div>
+            <div class="role-card-title">ผู้จัดการ (Manager)</div>
+            <p class="role-card-desc">
+              ควบคุมเครื่องจักร เชื่อมต่อ Arduino ดู Digital Twin & กราฟ OEE ตั้งค่าเวลามาตรฐาน USL/LSL และดู QC Control Chart (ต้องใช้รหัสผ่าน)
+            </p>
+          </div>
+          <span class="role-card-cta cta-manager">🔒 เข้าสู่ระบบผู้จัดการ ➔</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- แถบเมนูนำทางด้านบน -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-left">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span>OEE<span class="brand-accent">/</span>CNC</span>
+          <span id="roleBadge" class="role-badge role-operator">👷 พนักงาน</span>
+        </div>
+      </div>
+
+      <!-- แถบเมนูสำหรับโหมดพนักงาน -->
+      <div id="operatorNavTabs" class="nav-tabs" role="tablist">
+        <button class="tab-btn active" data-target="page-qc">📋 บันทึกตรวจสอบคุณภาพ (ค่า Q)</button>
+      </div>
+
+      <!-- แถบเมนูสำหรับโหมดผู้จัดการ -->
+      <div id="managerNavTabs" class="nav-tabs" role="tablist" style="display: none;">
+        <button class="tab-btn active" data-target="page-dashboard">ภาพรวม</button>
+        <button class="tab-btn" data-target="page-machine">ควบคุมเครื่อง</button>
+        <button class="tab-btn" data-target="page-analysis">วิเคราะห์</button>
+        <button class="tab-btn" data-target="page-manager-qc">QC / SPC</button>
+        <button class="tab-btn" data-target="page-events">ประวัติ</button>
+        <button class="tab-btn" data-target="page-settings">ตั้งค่า</button>
+      </div>
+
+      <div class="nav-right">
+        <button type="button" id="v8Bell" class="v8-bell" aria-label="การแจ้งเตือน" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="v8BellCount" hidden>0</span></button><div id="firebaseStatus" class="status-pill">กำลังเชื่อมต่อ...</div>
+
+        <button type="button" id="btnOpenRoleGate" class="btn btn-outline-primary btn-sm" title="เปลี่ยนบทบาทผู้ใช้งาน">
+          🔄 เลือกบทบาท
+        </button>
+
+        <button type="button" id="btnThemeToggle" class="theme-toggle-btn" title="สลับโหมดมืด / โหมดสว่าง">
+          <span id="themeIcon">☀️</span>
+          <span id="themeText" class="hide-mobile">โหมดสว่าง</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <aside id="v8Notifications" class="v8-notifications" hidden aria-label="การแจ้งเตือน"><div class="v8-notify-head"><div><span class="eyebrow-label">ACTIVITY CENTER</span><h3>การแจ้งเตือน</h3></div><button class="btn btn-sm" type="button" id="v8CloseBell" aria-label="ปิด">×</button></div><div class="v8-toolbar"><small>แจ้งเตือนจากข้อมูลจริง · ไม่รบกวนการควบคุม</small><div class="v81-notice-actions"><button class="btn btn-sm" type="button" id="v8ReadAll">อ่านทั้งหมด</button><button class="btn btn-sm v81-clear-read" type="button" id="v81ClearRead" disabled>ลบที่อ่านแล้ว</button></div></div><div id="v8NoticeList" class="v8-notice-list"></div></aside>
+  <main class="container">
+
+    <!-- ==========================================
+         หน้าของพนักงาน: ตรวจสอบคุณภาพ (ค่า Q)
+    =========================================== -->
+    <section id="page-qc" class="page-section active">
+      <div class="page-heading">
+        <h2 class="section-title">บันทึกตรวจสอบคุณภาพชิ้นงาน (สำหรับพนักงาน)</h2>
+        <p class="section-subtitle">ถ่ายภาพชิ้นงานเพื่อประเมินรูปทรงและความสมบูรณ์ของสี แยก Station 1 และ Station 2 ก่อนยืนยันผล</p>
+      </div>
+
+      <div class="qc-top-summary">
+        <div>
+          <div class="eyebrow-label">OVERALL QUALITY SCORE (รวม 2 STATION · รวมค่าเริ่มต้นชิ้นที่รอตรวจ)</div>
+          <div id="qcBigPercent" class="qc-hero-score">100.0%</div>
+          <div class="qc-sub-count">
+            ตรวจแล้ว: <strong id="qcTotalCount">0</strong> ชิ้น <span id="qcPendingCount" class="vision-muted"></span>
+          </div>
+        </div>
+
+        <div class="qc-stat-pills" title="จำนวนคะแนนรายสถานี (2 คะแนนต่อชิ้นที่ตรวจแล้ว); ค่า Q รวมด้านบนยังใช้สูตร OEE เดิม">
+          <div class="qc-pill-box">
+            <span>Quality Station 1</span>
+            <strong id="qcAvgS1" class="text-primary">100.0%</strong>
+          </div>
+          <div class="qc-pill-box">
+            <span>Quality Station 2</span>
+            <strong id="qcAvgS2" class="text-amber">100.0%</strong>
+          </div>
+          <div class="qc-pill-box">
+            <span>สมบูรณ์ (100%)</span>
+            <strong id="countQ100" class="text-green">0</strong>
+          </div>
+          <div class="qc-pill-box">
+            <span>คุณภาพ 1–99%</span>
+            <strong id="countQPartial" class="text-primary">0</strong>
+          </div>
+          <div class="qc-pill-box pill-danger">
+            <span>ของเสีย (0%)</span>
+            <strong id="countQ0" class="text-red">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card v8-qc-card"><div class="v8-qc-summary" id="v8OpSummary"><div class="v8-qstat"><small>ทั้งหมด</small><strong id="v8OpTotal">0</strong></div><div class="v8-qstat pending"><small>รอตรวจ</small><strong id="v8OpPending">0</strong></div><div class="v8-qstat passed"><small>ผ่าน</small><strong id="v8OpPass">0</strong></div><div class="v8-qstat failed"><small>ไม่ผ่าน</small><strong id="v8OpFail">0</strong></div></div><div class="v8-qtrack"><div id="v8OpPassBar" class="pass"></div><div id="v8OpFailBar" class="fail"></div><div id="v8OpPendingBar" class="pending"></div></div><p class="v8-meta" id="v8OpRule">เกณฑ์ผ่าน: ทั้งสองสถานี ≥ 90%</p></div>
+      <div class="qc-split-grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">รายการชิ้นงาน (แตะเลือกแถวเพื่อประเมินได้)</span><select id="v8OperatorFilter" aria-label="กรองสถานะ QC"><option value="all">ทั้งหมด</option><option value="pending">รอตรวจ</option><option value="pass">ผ่าน</option><option value="fail">ไม่ผ่าน</option></select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>รหัสชิ้นงาน</th>
+                  <th>เวลา S1 / S2</th>
+                  <th>Q Station 1</th>
+                  <th>Q Station 2</th>
+                  <th>สถานะ QC</th>
+                  <th>หลักฐาน</th>
+                </tr>
+              </thead>
+              <tbody id="qcPartsTableBody">
+                <tr><td colspan="6" class="empty-cell">ยังไม่มีชิ้นงานที่ผลิตเสร็จ</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card card-accent-border">
+          <div class="card-header">
+            <span class="card-title text-primary">ตรวจสอบด้วยภาพ / Vision QC <span class="vision-beta">ทดลองใช้</span></span>
+          </div>
+          
+          <div class="form-group">
+            <label for="qcPieceSelect">1. เลือกหมายเลขชิ้นงาน:</label>
+            <select id="qcPieceSelect">
+              <option value="">-- ยังไม่มีชิ้นงานที่ผลิตเสร็จ --</option>
+            </select>
+          </div>
+
+          <div id="qcPieceInfo" class="info-callout">
+            เลือกชิ้นงานด้านบนเพื่อดูข้อมูลเวลาผลิต
+          </div>
+
+          <div class="vision-panel" id="visionPanel">
+            <div class="vision-head"><div><div class="vision-overline">VISION INSPECTION · V8</div><h3>ตรวจรูปทรงและสี</h3></div><span class="vision-local">LOCAL CV</span></div>
+            <p class="vision-muted">วางชิ้นงานบนพื้นสีเข้ม แสงสม่ำเสมอ ให้เห็นกรอบทั้งหมด ถ่ายตรงจากด้านบน ระบบใช้รูปทรงแยกกรอบ (S1) และตัวอักษร IE (S2) ไม่ล็อกสีปากกา</p>
+            <div class="vision-upload-actions">
+              <button type="button" class="btn btn-blue" id="btnQcCamera">📷 ถ่ายรูป</button>
+              <button type="button" class="btn" id="btnQcGallery">เลือกรูป</button>
+              <input type="file" id="qcCameraInput" accept="image/*" capture="environment" hidden>
+              <input type="file" id="qcImageInput" accept="image/*" hidden>
+            </div>
+            <label for="qcImageInput" class="upload-dropzone vision-drop" id="qcUploadZone">
+              <span class="upload-icon">▣</span><span class="upload-main-text">แนบภาพชิ้นงานเพื่อเริ่มตรวจ</span><small class="upload-sub-text">ประมวลผลบนอุปกรณ์ · ไม่เรียก AI API</small>
+            </label>
+            <div id="qcImagePreviewWrap" class="image-preview-box" style="display:none;">
+              <img id="qcImagePreview" src="" alt="รูปหลักฐานต้นฉบับ" />
+              <div class="image-preview-footer"><span id="qcImageStatus">รูปหลักฐาน</span><button type="button" id="btnClearQcImage" class="btn btn-red btn-sm">ลบรูป / ถ่ายใหม่</button></div>
+            </div>
+            <div id="visionStatus" role="status" aria-live="polite" class="vision-status">รอภาพชิ้นงาน (ทดลองวิเคราะห์ได้โดยไม่เลือกชิ้นงาน)</div>
+            <div id="visionAlign" hidden>
+              <p class="vision-muted">แตะมุมด้านนอกของกรอบสี่เหลี่ยมให้ครบ 4 จุด (ลำดับใดก็ได้) แล้วกดวิเคราะห์ หากไม่เห็นกรอบให้ถ่ายใหม่หรือกรอกคะแนนเอง</p>
+              <canvas id="visionAlignCanvas" aria-label="เลือกสี่มุมกรอบสี่เหลี่ยม"></canvas>
+              <div class="vision-actions"><button type="button" class="btn btn-sm" id="btnAlignReset">ล้างจุด</button><button type="button" class="btn btn-blue btn-sm" id="btnAlignApply" disabled>วิเคราะห์จากมุมที่เลือก</button></div>
+            </div>
+            <div id="visionTools" hidden class="vision-actions"><button type="button" class="btn btn-sm" id="btnVisionRetry">ตรวจอัตโนมัติอีกครั้ง</button><button type="button" class="btn btn-sm" id="btnVisionAlign">ปรับ 4 มุมเอง</button></div>
+            <div id="visionResult" hidden>
+              <div class="vision-caption">ภาพหลังจัดแนว · ตำแหน่งที่สีไม่สมบูรณ์</div>
+              <canvas id="visionResultCanvas" aria-label="ภาพแสดงบริเวณสีไม่สมบูรณ์"></canvas>
+              <div class="vision-legend"><span>🟠 สีอ่อน / หลุดลอก</span><span>🔴 ลายหายหรืออ่อนมาก</span></div>
+              <div class="vision-result-grid">
+                <div class="vision-stat"><small>STATION 1 · OUTER FRAME</small><strong id="visionAutoS1">—</strong><div class="vision-track"><i id="visionBarS1"></i></div><span id="visionDetailS1"></span></div>
+                <div class="vision-stat"><small>STATION 2 · INNER IE</small><strong id="visionAutoS2">—</strong><div class="vision-track"><i id="visionBarS2"></i></div><span id="visionDetailS2"></span></div>
+              </div>
+              <div class="vision-average"><span>ค่า Q จากภาพ (เฉลี่ย)</span><strong id="visionAverage">—</strong></div>
+              <button type="button" class="btn btn-sm" id="btnUseVision">ใช้คะแนนที่ระบบเสนอ</button>
+            </div>
+            <p class="vision-muted vision-disclaimer">ไม่ล็อกสี แต่ต้องเห็นสีตัดกับพื้นชิ้นงานชัดเจน สีที่จางสม่ำเสมออาจแยกจากปากกาสีอ่อนไม่ได้ ผลประมาณจากภาพอ้างอิง 2 ภาพ โปรดยืนยันก่อนบันทึก</p>
+          </div>
+          <div class="form-group vision-final">
+            <label>3. คะแนนที่จะบันทึก (ปรับเองได้)</label>
+            <div class="vision-result-grid">
+              <div><label for="qcManualS1">Station 1 · กรอบสี่เหลี่ยม</label><div class="vision-score-input"><input id="qcManualS1" type="number" inputmode="numeric" min="0" max="100" step="1" value="100"><span>%</span><span id="badgeSelectedS1" class="badge badge-100">100%</span></div></div>
+              <div><label for="qcManualS2">Station 2 · ตัวอักษร IE</label><div class="vision-score-input"><input id="qcManualS2" type="number" inputmode="numeric" min="0" max="100" step="1" value="100"><span>%</span><span id="badgeSelectedS2" class="badge badge-100">100%</span></div></div>
+            </div>
+            <p class="vision-muted" id="visionScoreSource">คะแนนเดิมหรือคะแนนที่พนักงานกำหนด · 0 ใช้ได้กรณีของเสียทั้งหมด</p>
+            <label class="vision-confirm"><input type="checkbox" id="visionConfirm"> ตรวจสอบภาพและคะแนนทั้งสองสถานีแล้ว</label>
+          </div>
+          <div class="form-group">
+            <label for="qcCustomNote">4. บันทึกหมายเหตุเพิ่มเติม (ถ้ามี):</label>
+            <input type="text" id="qcCustomNote" placeholder="ระบุรายละเอียดเพิ่มเติม (ไม่บังคับ)..." />
+          </div>
+
+          <button id="btnSaveQC" class="btn btn-blue" style="width: 100%;" disabled>ยืนยันผลและบันทึกค่า Q + รูปหลักฐาน</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         หน้าของผู้จัดการ 1: DASHBOARD & ARDUINO
+    =========================================== -->
+    <section id="page-dashboard" class="page-section">
+      <header class="factory-hero" id="factoryHero">
+        <div class="factory-visual" aria-hidden="true">
+          <div class="factory-parallax">
+            <img class="factory-art" src="factory-hall.svg" alt="" width="1200" height="440" fetchpriority="high" />
+            <svg class="factory-motion" viewBox="0 0 1200 440" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="steamCloud"><stop stop-color="#d6e5e9" stop-opacity=".58"/><stop offset=".48" stop-color="#c6dce2" stop-opacity=".30"/><stop offset="1" stop-color="#c6dce2" stop-opacity="0"/></radialGradient>
+                <radialGradient id="signalHalo"><stop stop-color="#79edbc" stop-opacity=".65"/><stop offset="1" stop-color="#79edbc" stop-opacity="0"/></radialGradient>
+                <linearGradient id="workerJacket" x2="1" y2="0"><stop stop-color="#293d4a"/><stop offset=".42" stop-color="#61747b"/><stop offset="1" stop-color="#24353f"/></linearGradient>
+                <linearGradient id="workerVest" x2="1" y2="0"><stop stop-color="#a47b3f"/><stop offset=".45" stop-color="#ecc575"/><stop offset="1" stop-color="#a47b3f"/></linearGradient>
+                <g id="walkingWorker">
+                  <ellipse cx="0" cy="3" rx="21" ry="5" fill="#08121a" opacity=".52"/>
+                  <g class="walker-bob">
+                    <g class="walker-leg walker-leg-back"><path d="M-4 -36L-6 -19L-10 -3" fill="none" stroke="#263741" stroke-width="8" stroke-linecap="round"/><path d="M-11 -3h9" stroke="#162630" stroke-width="5" stroke-linecap="round"/></g>
+                    <g class="walker-leg walker-leg-front"><path d="M4 -36L8 -18L11 -3" fill="none" stroke="#40515a" stroke-width="8.5" stroke-linecap="round"/><path d="M10 -3h9" stroke="#18262e" stroke-width="5" stroke-linecap="round"/></g>
+                    <path d="M-10 -68Q0 -72 10 -68L13 -38Q0 -34 -12 -38Z" fill="url(#workerJacket)"/>
+                    <path d="M-7 -68L-2 -60L4 -60L9 -68L11 -40H-10Z" fill="url(#workerVest)"/>
+                    <path d="M-9 -49H10M-8 -43H10" stroke="#e5e7d3" stroke-width="2" opacity=".85"/>
+                    <g class="walker-arm walker-arm-back"><path d="M-9 -65L-14 -53L-9 -43" fill="none" stroke="#314550" stroke-width="6.5" stroke-linecap="round"/><circle cx="-9" cy="-42" r="3" fill="#b29278"/></g>
+                    <g class="walker-arm walker-arm-front"><path d="M9 -65L16 -53L11 -44" fill="none" stroke="#65777c" stroke-width="6.5" stroke-linecap="round"/><circle cx="11" cy="-43" r="3" fill="#c8ab8c"/></g>
+                    <path d="M-3 -73V-68H4V-73" fill="#ae8c71"/><ellipse cx="1" cy="-78" rx="7" ry="9" fill="#c9a98b"/>
+                    <path d="M-7 -79Q-7 -91 3 -89Q10 -88 10 -79Z" fill="#e5c27e" stroke="#f1d49a" stroke-width="1"/><path d="M-9 -79H14" stroke="#e4be72" stroke-width="3" stroke-linecap="round"/>
+                  </g>
+                </g>
+              </defs>
+              <g class="scene-steam" opacity=".88">
+                <ellipse class="steam steam-1" cx="1102" cy="98" rx="48" ry="20" fill="url(#steamCloud)"/>
+                <ellipse class="steam steam-2" cx="1105" cy="100" rx="60" ry="25" fill="url(#steamCloud)"/>
+                <ellipse class="steam steam-3" cx="1099" cy="101" rx="52" ry="22" fill="url(#steamCloud)"/>
+                <ellipse class="steam steam-4" cx="1104" cy="99" rx="65" ry="30" fill="url(#steamCloud)"/>
+                <ellipse class="steam mid-steam steam-1" cx="855" cy="159" rx="42" ry="21" fill="url(#steamCloud)"/>
+                <ellipse class="steam mid-steam steam-2" cx="858" cy="158" rx="52" ry="25" fill="url(#steamCloud)"/>
+                <ellipse class="steam mid-steam steam-3" cx="852" cy="157" rx="46" ry="23" fill="url(#steamCloud)"/>
+              </g>
+              <g class="far-worker"><g transform="translate(671 262) scale(.54)"><use href="#walkingWorker"/></g></g>
+              <g class="near-worker"><g transform="translate(765 363) scale(1.06)"><use href="#walkingWorker"/></g></g>
+              <g class="signal-glow"><circle cx="1075" cy="88" r="17" fill="url(#signalHalo)"/></g>
+              <path class="sweep-light" d="M160 5L290 5L470 405L270 405Z" fill="#dce8df" opacity=".04"/>
+            </svg>
+          </div>
+        </div>
+        <div class="hero-shade" aria-hidden="true"></div>
+        <div class="hero-content">
+          <div class="hero-kicker"><span class="hero-line"></span> CNC PRODUCTION / LINE 01</div>
+          <h1>ภาพรวมการผลิต<span>Factory floor.</span></h1>
+          <p>ติดตามเครื่องจักร CNC สองสถานี<br class="hero-break"/> ตั้งแต่เวลาผลิตไปจนถึงประสิทธิภาพ OEE</p>
+          <div class="hero-links v81-hero-links" aria-label="ทางลัดไปยังหน้าต่าง ๆ">
+            <button type="button" class="hero-jump" data-v8-page="page-machine">ควบคุมการผลิต <span aria-hidden="true">↗</span></button>
+            <button type="button" class="hero-jump hero-jump-secondary" data-v8-page="page-analysis">วิเคราะห์ OEE <span aria-hidden="true">↗</span></button>
+            <button type="button" class="hero-jump hero-jump-secondary" data-v8-page="page-manager-qc">QC / SPC <span aria-hidden="true">↗</span></button>
+            <button type="button" class="hero-jump hero-jump-secondary" data-v8-page="page-events">ประวัติ <span aria-hidden="true">↗</span></button>
+            <button type="button" class="hero-jump hero-jump-secondary" data-v8-page="page-settings">ตั้งค่า <span aria-hidden="true">↗</span></button>
+          </div>
+        </div>
+        <div class="hero-scene-caption"><span class="scene-dot"></span><span>FACTORY / 01</span><small>ภาพจำลองบรรยากาศ</small></div>
+        <button class="ambient-toggle" id="btnFactoryMotion" type="button" aria-pressed="true" title="เปิดหรือปิดลูกเล่นการเคลื่อนไหวของฉาก"><span class="ambient-symbol" aria-hidden="true">◉</span><span id="factoryMotionLabel">Motion on</span></button>
+      </header>
+      
+      <div class="section-kicker"><h2>ประสิทธิภาพเครื่องจักร</h2><span>OEE · ข้อมูลสะสม</span></div>
+      <div class="grid-3 oee-overview">
+        <div class="card oee-card oee-card-featured">
+          <div class="card-header">
+            <span class="card-title text-primary">ภาพรวมทั้งสายการผลิต</span>
+            <span id="goodPartsSummary" class="std-badge">Q1: 100% | Q2: 100%</span>
+          </div>
+          <div class="featured-kpi"><div class="oee-gauge" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="gauge-track" cx="60" cy="60" r="50"/><circle class="gauge-progress" cx="60" cy="60" r="50" pathLength="100"/></svg><span>OEE</span></div><div class="featured-value"><span class="metric-overline">OVERALL EFFECTIVENESS</span><div id="oeeTotal" class="oee-big text-green">0.0%</div><span class="metric-caption">ประสิทธิผลรวม · 2 สถานี</span></div></div>
+          <div class="apq-row">
+            <div class="apq-item"><span>Availability</span><strong id="aTotal">0%</strong></div>
+            <div class="apq-item"><span>Performance</span><strong id="pTotal">0%</strong></div>
+            <div class="apq-item"><span>Quality รวม</span><strong id="qTotal">100%</strong></div>
+          </div>
+          <div class="card-footnote">
+            Minor Stop รวมใน Performance; Speed Loss อยู่ในเวลาผลิตจริง ไม่หักซ้ำ
+          </div>
+        </div>
+        <div class="card oee-card">
+          <div class="card-header">
+            <span class="card-title">Station 1 OEE</span>
+            <span id="stdTimeLabel1" class="std-badge">มาตรฐาน: 10 วิ</span>
+          </div>
+          <div id="oeeS1" class="oee-big">0.0%</div>
+          <div class="apq-row">
+            <div class="apq-item"><span>Availability</span><strong id="aS1">0%</strong></div>
+            <div class="apq-item"><span>Performance</span><strong id="pS1">0%</strong></div>
+            <div class="apq-item"><span>Quality (S1)</span><strong id="qS1">100%</strong></div>
+          </div>
+          <button type="button" id="btnDetailS1" class="btn btn-outline-primary card-action-btn">
+            🔍 ดูรายละเอียด Station 1
+          </button>
+        </div>
+
+        <div class="card oee-card">
+          <div class="card-header">
+            <span class="card-title">Station 2 OEE</span>
+            <span id="stdTimeLabel2" class="std-badge">มาตรฐาน: 12 วิ</span>
+          </div>
+          <div id="oeeS2" class="oee-big">0.0%</div>
+          <div class="apq-row">
+            <div class="apq-item"><span>Availability</span><strong id="aS2">0%</strong></div>
+            <div class="apq-item"><span>Performance</span><strong id="pS2">0%</strong></div>
+            <div class="apq-item"><span>Quality (S2)</span><strong id="qS2">100%</strong></div>
+          </div>
+          <button type="button" id="btnDetailS2" class="btn btn-outline-primary card-action-btn">
+            🔍 ดูรายละเอียด Station 2
+          </button>
+        </div>
+
+      </div>
+
+      <div class="section-kicker"><h2>ความสูญเสียด้าน Performance</h2><span>MANUAL STOP / REDUCED SPEED</span></div>
+      <div class="grid-2 loss-counter-grid">
+        <article class="loss-panel loss-panel-minor" id="minorLossPanel">
+          <div class="loss-panel-head"><div><span class="eyebrow-label">01 / MANUAL</span><h3>Minor Stop</h3></div><span class="loss-status" id="minorLiveState">พร้อมบันทึก</span></div>
+          <div class="loss-panel-body"><div><span class="loss-caption">เวลาหยุดสะสม</span><div class="loss-amount"><strong id="displayMinorStopTime">0.00</strong><small>วิ</small></div></div><div class="loss-secondary"><span class="loss-caption">หยุดรอบนี้</span><strong><span id="minorCurrentTime">0.00</span> วิ</strong></div><div class="loss-secondary"><span class="loss-caption">จำนวนครั้ง</span><strong><span id="displayMinorStopCount">0</span> ครั้ง</strong></div></div>
+          <div class="loss-panel-note" id="minorStopSummary">นับจากปุ่ม Minor Stop เท่านั้น • รวมใน Performance</div>
+        </article>
+        <article class="loss-panel loss-panel-speed">
+          <div class="loss-panel-head"><div><span class="eyebrow-label">02 / CYCLE TIME</span><h3>Speed Loss</h3></div><span class="loss-status">อัตโนมัติ</span></div>
+          <div class="loss-panel-body"><div><span class="loss-caption">เวลาสูญเสียสะสม</span><div class="loss-amount"><strong id="displaySpeedLossTime">0.00</strong><small>วิ</small></div></div><div class="loss-secondary"><span class="loss-caption">ครั้งที่เกินเกณฑ์</span><strong><span id="displaySpeedLossCount">0</span> ครั้ง</strong></div></div>
+          <div class="loss-panel-note" id="speedLossSummary">S1: 0.00 วิ | S2: 0.00 วิ</div>
+        </article>
+      </div>
+      <!-- ส่วนที่ 3: นับรอบเหตุการณ์ -->
+      <div class="event-counter-grid">
+        <div class="event-box event-normal">
+          <div>
+            <div class="event-label">ทำงานปกติ (ไม่สะดุด)</div>
+            <div class="event-sub">ไม่มีการหยุดคั่นหรือ Speed Loss ที่เข้าเกณฑ์</div>
+          </div>
+          <div class="event-value"><span id="displayNormalParts">0</span> <small>ชิ้น</small></div>
+        </div>
+        <div class="event-box event-setup">
+          <div>
+            <div class="event-label">เกิด Setup ทั้งหมด</div>
+            <div class="event-sub">เกินเวลาเตรียมงานที่กำหนด</div>
+          </div>
+          <div class="event-value"><span id="displaySetupCount">0</span> <small>รอบ</small></div>
+        </div>
+        <div class="event-box event-breakdown">
+          <div>
+            <div class="event-label">เกิด Breakdown ทั้งหมด</div>
+            <div class="event-sub">หยุดเครื่องหรือรอนานเกินกำหนด</div>
+          </div>
+          <div class="event-value"><span id="displayBreakdownCount">0</span> <small>รอบ</small></div>
+        </div>
+      </div>
+
+<div class="v8-quick"><button type="button" class="card v8-link" data-v8-page="page-machine"><span>01 / LIVE</span><strong>ควบคุมเครื่อง</strong><small id="v8DashStatus">สถานะเครื่อง · Digital Twin</small><b aria-hidden="true">↗</b></button><button type="button" class="card v8-link" data-v8-page="page-manager-qc"><span>02 / QUALITY</span><strong>ตรวจสอบคุณภาพ</strong><small id="v8DashQc">รอตรวจ 0 ชิ้น</small><b aria-hidden="true">↗</b></button><button type="button" class="card v8-link" data-v8-page="page-analysis"><span>03 / INSIGHT</span><strong>วิเคราะห์ความสูญเสีย</strong><small id="v8DashLoss">ยังไม่มีความสูญเสีย</small><b aria-hidden="true">↗</b></button></div>
+    </section>
+<section id="page-machine" class="page-section"><div class="v8-page-head"><div><div class="eyebrow-label">01 / LIVE OPERATIONS</div><h2>ควบคุมการผลิต</h2><p>สถานะเครื่อง · Digital Twin · เวลาและเซ็นเซอร์</p></div><button type="button" class="btn btn-sm" data-factory-jump="digitalTwinSection">Digital Twin ↓</button></div>      <!-- ส่วนที่ 1: แถบสถานะเครื่องจักร -->
+      <div class="machine-bar" id="machineControlPanel" data-state="PAUSED">
+        <div class="machine-info-col">
+          <div class="machine-header-row">
+            <div class="machine-label"><span class="eyebrow-label">MACHINE CONTROL</span><span class="line-status-label" id="lineStatusLabel">STANDBY</span></div>
+            <h2 id="machineStateText">สถานะ: หยุดระบบ (พร้อมเริ่มงาน)</h2>
+          </div>
+
+          <div class="time-stats">
+            <div class="stat-chip">
+              <span class="chip-dot dot-green"></span>
+              <span>Run: <strong id="displayRunTime" class="text-green">0</strong> วิ</span>
+            </div>
+            <div class="stat-chip">
+              <span class="chip-dot dot-amber"></span>
+              <span>Setup: <strong id="displaySetupTime" class="text-amber">0</strong> วิ</span>
+            </div>
+            <div class="stat-chip">
+              <span class="chip-dot dot-red"></span>
+              <span>Breakdown: <strong id="displayBreakdownTime" class="text-red">0</strong> วิ</span>
+            </div>
+            <div class="stat-chip">
+              <span>ผลิตเสร็จทั้งหมด: <strong id="displayTotalParts">0</strong> ชิ้น</span>
+            </div>
+          </div>
+
+          <div id="idleMonitorText" class="idle-monitor">
+            รอชิ้นงานออก S1: 0 วิ (Setup > 15 วิ / Breakdown > 30 วิ)
+          </div>
+        </div>
+
+        <div class="machine-action-col">
+          <div class="status-lamps">
+            <div class="lamp-item">
+              <div id="lampGreen" class="lamp-bulb lamp-green"></div>
+              <span>RUNNING</span>
+            </div>
+            <div class="lamp-divider"></div>
+            <div class="lamp-item">
+              <div id="lampYellow" class="lamp-bulb lamp-yellow"></div>
+              <span>MINOR / SETUP</span>
+            </div>
+            <div class="lamp-divider"></div>
+            <div class="lamp-item">
+              <div id="lampRed" class="lamp-bulb lamp-red"></div>
+              <span>BREAKDOWN</span>
+            </div>
+          </div>
+
+<div class="v8-stop-reason"><label for="minorReason">สาเหตุ Minor Stop (เลือกก่อนกดหยุด)</label><select id="minorReason"><option value="ไม่ระบุ">ไม่ระบุ</option><option>ชิ้นงานติดขัด</option><option>เซ็นเซอร์ / สัญญาณ</option><option>จัดตำแหน่งชิ้นงาน</option><option>ทำความสะอาด</option><option>อื่น ๆ</option></select></div>
+          <div class="machine-controls">
+            <button id="btnStartMachine" class="btn btn-green">▶ เดินเครื่อง (Start)</button>
+            <button id="btnStopMachine" class="btn btn-red" disabled>■ Minor Stop</button>
+            <button id="btnPauseSystem" class="btn btn-amber" disabled>Ⅱ Pause ระบบ</button>
+          </div>
+          <div class="control-hint">Minor Stop บันทึกความสูญเสีย · Pause ไม่นับเวลา</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card timer-card">
+          <div class="card-header">
+            <span class="card-title">เวลาทำงานปัจจุบัน: Station 1</span>
+            <span class="live-dot">LIVE</span>
+          </div>
+          <div id="liveTimerS1" class="timer-display">0.00 วินาที</div>
+          <div id="statusTimerS1" class="timer-status">รอวัตถุออกจาก Sensor 1...</div>
+          <div id="liveSpeedLossS1" class="loss-live">Speed Loss: รอข้อมูล</div>
+        </div>
+
+        <div class="card timer-card">
+          <div class="card-header">
+            <span class="card-title">เวลาทำงานปัจจุบัน: Station 2</span>
+            <span class="live-dot">LIVE</span>
+          </div>
+          <div id="liveTimerS2" class="timer-display">0.00 วินาที</div>
+          <div id="statusTimerS2" class="timer-status">รอวัตถุออกจาก Sensor 2...</div>
+          <div id="liveSpeedLossS2" class="loss-live">Speed Loss: รอข้อมูล</div>
+        </div>
+      </div>
+
+      <!-- =========================================================
+           ส่วนที่ 2: DIGITAL TWIN SIMULATION (ซิงค์ทุกหน้าจอ + ไหลช้านุ่มนวล)
+      ========================================================== -->
+      <section id="digitalTwinSection" class="dt-card">
+        <div class="dt-header">
+          <div class="dt-title-group">
+            <span class="twin-eyebrow">PRODUCTION FLOOR / CELL 01</span>
+            <h3 class="dt-title">Digital Twin <span class="twin-title-detail">/ CNC 2-Station</span></h3>
+            <p class="dt-subtitle">แสดงตำแหน่งชิ้นงานและสถานะเซ็นเซอร์ที่ซิงค์ผ่านระบบ</p>
+          </div>
+
+          <!-- Badge แสดงสถานะเซนเซอร์ด้านบน -->
+          <div class="sensor-badges-bar">
+            <div id="badgeSensor1" class="sensor-badge">
+              <span class="badge-dot"></span>
+              <span>S1: <strong id="badgeState1">IDLE</strong></span>
+            </div>
+            <div id="badgeSensor2" class="sensor-badge">
+              <span class="badge-dot"></span>
+              <span>S2: <strong id="badgeState2">IDLE</strong></span>
+            </div>
+            <div id="badgeSensor3" class="sensor-badge">
+              <span class="badge-dot"></span>
+              <span>S3: <strong id="badgeState3">IDLE</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- เวทีแสดงผล SVG กราฟิกเครื่องจักรและสายพาน -->
+        <div class="twin-view-toolbar"><span><i></i> LIVE MODEL <small> · 3 sensors / 2 stations</small></span><button id="btnTwinZoom" type="button" aria-pressed="false" aria-controls="twinSceneScroll">ขยายภาพ +</button></div>
+        <div class="dt-stage-viewport" id="twinSceneScroll">
+          <div class="stage-telemetry-overlay">
+            <span class="telemetry-tag" id="stageLineStateTag">LINE: STANDBY</span>
+            <span class="telemetry-tag" id="stageZoneText">ZONE: ENTRY FEEDER (LEVEL 1)</span>
+            <span class="telemetry-tag" id="stageCoordText">POS: X=982 | Y=165</span>
+          </div>
+
+          <div class="twin-world">
+          <div class="twin-ambient" aria-hidden="true"><div class="twin-hall"></div><div class="twin-wash"></div><div class="twin-scan"></div><div class="twin-vapor v1"></div><div class="twin-vapor v2"></div><div class="twin-worker"><i></i><b></b><em></em><span></span></div></div>
+          <svg id="digitalTwinSvg" class="dt-svg" viewBox="0 0 1100 390" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <filter id="dtCyanGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <filter id="dtWorkpieceGlow" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="5" result="blur1" />
+                <feGaussianBlur stdDeviation="1.5" result="blur2" />
+                <feMerge>
+                  <feMergeNode in="blur1" />
+                  <feMergeNode in="blur2" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <pattern id="dtRailHatchPattern" width="10" height="10" patternTransform="rotate(-45 0 0)" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="0" x2="0" y2="10" stroke="#29b6f6" stroke-width="1.4" stroke-opacity="0.55" />
+              </pattern>
+
+              <pattern id="dtRailHatchPatternLight" width="10" height="10" patternTransform="rotate(-45 0 0)" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="0" x2="0" y2="10" stroke="#0284c7" stroke-width="1.6" stroke-opacity="0.5" />
+              </pattern>
+
+              <linearGradient id="dtBaseBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#131c2e" />
+                <stop offset="100%" stop-color="#0b111e" />
+              </linearGradient>
+
+              <linearGradient id="dtBaseBodyGradLight" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#e2e8f0" />
+                <stop offset="100%" stop-color="#cbd5e1" />
+              </linearGradient>
+
+              <linearGradient id="dtCncColumnGrad" x1="100%" y1="0%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#1a2639" />
+                <stop offset="100%" stop-color="#0f172a" />
+              </linearGradient>
+
+              <linearGradient id="dtCncColumnGradLight" x1="100%" y1="0%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#f8fafc" />
+                <stop offset="100%" stop-color="#cbd5e1" />
+              </linearGradient>
+
+              <linearGradient id="dtWorkpieceGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#a5f3fc" />
+                <stop offset="45%" stop-color="#22d3ee" />
+                <stop offset="100%" stop-color="#0284c7" />
+              </linearGradient>
+
+              <linearGradient id="dtWorkpieceGradLight" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="50%" stop-color="#0284c7" />
+                <stop offset="100%" stop-color="#0369a1" />
+              </linearGradient>
+            <linearGradient id="v6Metal" x1="0" x2="1" y1="0" y2="1"><stop class="metal-hi" offset="0"/><stop class="metal-mid" offset=".42"/><stop class="metal-lo" offset="1"/></linearGradient>
+              <linearGradient id="v6Edge" x1="0" x2="1" y1="0" y2="0"><stop class="metal-lo"/><stop offset=".55" class="metal-hi"/><stop offset="1" class="metal-mid"/></linearGradient>
+              <linearGradient id="v6Bed" x1="0" x2="0" y1="0" y2="1"><stop class="bed-hi"/><stop offset="1" class="bed-lo"/></linearGradient>
+              <linearGradient id="v6Belt" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#4d616b"/><stop offset=".55" stop-color="#22343d"/><stop offset="1" stop-color="#101e26"/></linearGradient>
+              <pattern id="v6Rollers" width="15" height="14" patternUnits="userSpaceOnUse"><rect width="15" height="14" fill="url(#v6Belt)"/><path d="M1 0v14 M3 0v14" stroke="#a8b8bf" stroke-opacity=".42"/></pattern>
+              <pattern id="v6Safety" width="18" height="12" patternTransform="rotate(-40)" patternUnits="userSpaceOnUse"><rect width="9" height="12" fill="#ce9a43"/><rect x="9" width="9" height="12" fill="#25333a"/></pattern>
+              <filter id="v6Shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#041018" flood-opacity=".45"/></filter>
+            </defs>
+
+            <!-- เส้นตารางพื้นหลังแนวนอน -->
+            <g class="dt-grid-lines" stroke="rgba(56, 189, 248, 0.08)" stroke-width="1">
+              <line x1="20" y1="75" x2="1080" y2="75" />
+              <line x1="20" y1="145" x2="1080" y2="145" />
+              <line x1="20" y1="215" x2="1080" y2="215" />
+              <line x1="20" y1="285" x2="1080" y2="285" />
+              <line x1="20" y1="355" x2="1080" y2="355" />
+            </g>
+
+            <!-- โครงสร้างแท่นขั้นบันได 3 ระดับ (สูงด้านขวา -> ต่ำด้านซ้าย) -->
+            <polygon
+              class="dt-base-poly"
+              points="1005,165 815,165 715,240 485,240 385,315 185,315 145,345 55,345 55,368 1005,368"
+              fill="url(#dtBaseBodyGrad)"
+              stroke="#29b6f6"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+
+            <!-- แถบรางขั้นบันไดลายทแยง -->
+            <polygon
+              class="dt-rail-poly"
+              points="1005,165 815,165 715,240 485,240 385,315 185,315 145,345 55,345 55,353 148,353 188,323 388,323 488,248 718,248 818,173 1005,173"
+              fill="url(#dtRailHatchPattern)"
+              stroke="#38bdf8"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            />
+
+            <!-- เส้นประแสดงแนวระดับรางด้านบน -->
+            <polyline
+              class="dt-track-guide"
+              points="995,155 812,155 712,230 482,230 382,305 182,305 142,335 65,335"
+              fill="none"
+              stroke="rgba(56, 189, 248, 0.24)"
+              stroke-width="1.2"
+              stroke-dasharray="5 6"
+            />
+
+            <g class="twin-bed-details" aria-hidden="true">
+              <path d="M55 368H1005V378H55Z" fill="url(#v6Metal)" stroke="var(--twin-edge)"/>
+              <path d="M66 357H994" stroke="var(--twin-edge)" stroke-width="1"/>
+              <path d="M1005 165l17 -9v203l-17 9z" fill="url(#v6Edge)" stroke="var(--twin-edge)"/>
+              <path d="M815 178H995V194H805Z M485 253H704L684 269H485Z M185 328H374L353 343H185Z" fill="url(#v6Metal)" opacity=".8"/>
+              <path d="M818 199H995M490 274H677M190 348H346" stroke="var(--twin-edge)" stroke-dasharray="4 5"/>
+              <rect x="945" y="331" width="42" height="17" rx="2" fill="url(#v6Safety)"/>
+              <rect x="69" y="356" width="53" height="7" rx="1" fill="url(#v6Safety)"/>
+              <g fill="var(--twin-edge)"><circle cx="145" cy="362" r="2"/><circle cx="193" cy="362" r="2"/><circle cx="241" cy="362" r="2"/><circle cx="289" cy="362" r="2"/><circle cx="337" cy="362" r="2"/><circle cx="385" cy="362" r="2"/><circle cx="433" cy="362" r="2"/><circle cx="481" cy="362" r="2"/><circle cx="529" cy="362" r="2"/><circle cx="577" cy="362" r="2"/><circle cx="625" cy="362" r="2"/><circle cx="673" cy="362" r="2"/><circle cx="721" cy="362" r="2"/><circle cx="769" cy="362" r="2"/><circle cx="817" cy="362" r="2"/><circle cx="865" cy="362" r="2"/><circle cx="913" cy="362" r="2"/><circle cx="961" cy="362" r="2"/></g>
+              <g class="twin-plate" transform="translate(834 211)"><rect width="147" height="42" rx="4"/><text x="10" y="15">01 / ENTRY FEEDER</text><text class="twin-plate-sub" x="10" y="31">MATERIAL IN  ←</text></g>
+              <g class="twin-plate" transform="translate(670 322)"><rect width="180" height="31" rx="4"/><text x="10" y="20">CELL 01 · CNC LINE</text></g>
+            </g>
+            <!-- สถานีเครื่องจักร CNC 1 (STATION 01 - ฝั่งขวาบน) -->
+            <g id="station01Group"><g transform="translate(0 0)" class="twin-machine-detail" aria-hidden="true">
+                <path d="M548 231L657 231 670 222 561 222Z" fill="url(#v6Edge)" stroke="var(--twin-edge)"/>
+                <path d="M632 114L650 104 658 222 639 232Z" fill="url(#v6Edge)" stroke="var(--twin-edge)"/>
+                <path d="M585 114L603 104 650 104 631 114Z" fill="url(#v6Metal)" stroke="var(--twin-edge)"/>
+                <path d="M590 129H555L546 138H590Z" fill="url(#v6Metal)" stroke="var(--twin-edge)"/>
+                <rect x="642" y="144" width="23" height="31" rx="3" fill="url(#v6Metal)" stroke="var(--twin-edge)"/>
+                <rect x="646" y="148" width="15" height="12" rx="1" fill="#10252d"/><path d="M649 155h9" stroke="#6be0c0" stroke-width="2"/><circle cx="650" cy="167" r="2" fill="#8cd5af"/><circle cx="657" cy="167" r="2" fill="#dd9f4b"/>
+                <path d="M611 99V90" stroke="var(--twin-edge)" stroke-width="4"/><rect x="606" y="71" width="10" height="19" rx="2" fill="#27343b"/><rect x="608" y="73" width="6" height="4" rx="1" fill="#d65c57"/><rect x="608" y="79" width="6" height="4" rx="1" fill="#dca748"/><rect class="twin-tower-lamp" x="608" y="85" width="6" height="3" rx="1" fill="#698a78"/>
+              </g>
+              <text class="dt-station-label" x="567" y="85" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-weight="700" font-size="13" text-anchor="middle" letter-spacing="1.2">STATION 01</text>
+              <rect class="dt-cnc-part" x="550" y="232" width="108" height="8" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6" />
+              <rect class="dt-cnc-part" x="589" y="99" width="36" height="15" rx="1.5" fill="#131c2e" stroke="#38bdf8" stroke-width="1.6" />
+              <polygon
+                class="dt-cnc-column"
+                points="639,232 631,114 585,114 591,232"
+                fill="url(#dtCncColumnGrad)"
+                stroke="#38bdf8"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <line class="dt-cnc-rail" x1="625" y1="138" x2="628" y2="212" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
+
+              <!-- ชุดหัวเจาะ CNC สถานี 1 -->
+              <g id="cncHead1" class="cnc-spindle-head">
+                <rect class="dt-spindle-box" x="552" y="138" width="38" height="44" rx="2" fill="#131c2e" stroke="#38bdf8" stroke-width="1.7" />
+                <rect class="dt-spindle-chuck" x="562" y="182" width="18" height="12" rx="1" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" />
+                <polygon class="dt-drill-bit" points="574,194 568,194 571,213" fill="#7dd3fc" stroke="#38bdf8" stroke-width="1" />
+                <circle class="drill-spark" cx="571" cy="215" r="4" fill="#ffffff" filter="url(#dtCyanGlow)" /><g transform="translate(0 0)" aria-hidden="true"><path d="M552 138L561 132H598L590 138Z M590 138L598 132V176L590 182Z" fill="url(#v6Edge)" stroke="var(--twin-edge)"/><rect x="557" y="144" width="27" height="21" rx="2" fill="var(--twin-panel)"/><path d="M562 149h17m-17 4h17m-17 4h17" stroke="var(--twin-edge)" stroke-width="1.2"/><rect x="557" y="170" width="27" height="5" rx="1" fill="#bc914f"/><path d="M564 185h14m-14 4h14" stroke="#9aaeb7" stroke-width="1"/></g>
+              </g>
+            </g>
+
+            <!-- สถานีเครื่องจักร CNC 2 (STATION 02 - ฝั่งซ้ายล่าง) -->
+            <g id="station02Group"><g transform="translate(-305 75)" class="twin-machine-detail" aria-hidden="true">
+                <path d="M548 231L657 231 670 222 561 222Z" fill="url(#v6Edge)" stroke="var(--twin-edge)"/>
+                <path d="M632 114L650 104 658 222 639 232Z" fill="url(#v6Edge)" stroke="var(--twin-edge)"/>
+                <path d="M585 114L603 104 650 104 631 114Z" fill="url(#v6Metal)" stroke="var(--twin-edge)"/>
+                <path d="M590 129H555L546 138H590Z" fill="url(#v6Metal)" stroke="var(--twin-edge)"/>
+                <rect x="642" y="144" width="23" height="31" rx="3" fill="url(#v6Metal)" stroke="var(--twin-edge)"/>
+                <rect x="646" y="148" width="15" height="12" rx="1" fill="#10252d"/><path d="M649 155h9" stroke="#6be0c0" stroke-width="2"/><circle cx="650" cy="167" r="2" fill="#8cd5af"/><circle cx="657" cy="167" r="2" fill="#dd9f4b"/>
+                <path d="M611 99V90" stroke="var(--twin-edge)" stroke-width="4"/><rect x="606" y="71" width="10" height="19" rx="2" fill="#27343b"/><rect x="608" y="73" width="6" height="4" rx="1" fill="#d65c57"/><rect x="608" y="79" width="6" height="4" rx="1" fill="#dca748"/><rect class="twin-tower-lamp" x="608" y="85" width="6" height="3" rx="1" fill="#698a78"/>
+              </g>
+              <text class="dt-station-label" x="262" y="160" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-weight="700" font-size="13" text-anchor="middle" letter-spacing="1.2">STATION 02</text>
+              <rect class="dt-cnc-part" x="245" y="307" width="108" height="8" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6" />
+              <rect class="dt-cnc-part" x="284" y="174" width="36" height="15" rx="1.5" fill="#131c2e" stroke="#38bdf8" stroke-width="1.6" />
+              <polygon
+                class="dt-cnc-column"
+                points="334,307 326,189 280,189 286,307"
+                fill="url(#dtCncColumnGrad)"
+                stroke="#38bdf8"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <line class="dt-cnc-rail" x1="320" y1="213" x2="323" y2="287" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
+
+              <!-- ชุดหัวเจาะ CNC สถานี 2 -->
+              <g id="cncHead2" class="cnc-spindle-head">
+                <rect class="dt-spindle-box" x="247" y="213" width="38" height="44" rx="2" fill="#131c2e" stroke="#38bdf8" stroke-width="1.7" />
+                <rect class="dt-spindle-chuck" x="257" y="257" width="18" height="12" rx="1" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" />
+                <polygon class="dt-drill-bit" points="269,269 263,269 266,288" fill="#7dd3fc" stroke="#38bdf8" stroke-width="1" />
+                <circle class="drill-spark" cx="266" cy="290" r="4" fill="#ffffff" filter="url(#dtCyanGlow)" /><g transform="translate(-305 75)" aria-hidden="true"><path d="M552 138L561 132H598L590 138Z M590 138L598 132V176L590 182Z" fill="url(#v6Edge)" stroke="var(--twin-edge)"/><rect x="557" y="144" width="27" height="21" rx="2" fill="var(--twin-panel)"/><path d="M562 149h17m-17 4h17m-17 4h17" stroke="var(--twin-edge)" stroke-width="1.2"/><rect x="557" y="170" width="27" height="5" rx="1" fill="#bc914f"/><path d="M564 185h14m-14 4h14" stroke="#9aaeb7" stroke-width="1"/></g>
+              </g>
+            </g>
+
+            <!-- จุดเซนเซอร์ 3 จุด (S1 ขวา -> S2 กลาง -> S3 ซ้าย) -->
+            <g id="sensorNode1" class="sensor-node" transform="translate(885, 159)"><path d="M-17 4V13H17V4" fill="url(#v6Metal)" stroke="var(--twin-edge)"/><rect x="-16" y="-8" width="32" height="17" rx="4" fill="#253740" stroke="#657b86"/>
+              <circle class="sensor-ripple sensor-ripple-1" cx="0" cy="0" r="7" />
+              <circle class="sensor-ripple sensor-ripple-2" cx="0" cy="0" r="7" />
+              <rect class="sensor-led-core" x="-12" y="-5" width="24" height="10" rx="5" />
+              <text class="dt-sensor-label" x="0" y="-13" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-weight="700" font-size="12" text-anchor="middle">S1</text>
+            </g>
+
+            <g id="sensorNode2" class="sensor-node" transform="translate(524, 234)"><path d="M-17 4V13H17V4" fill="url(#v6Metal)" stroke="var(--twin-edge)"/><rect x="-16" y="-8" width="32" height="17" rx="4" fill="#253740" stroke="#657b86"/>
+              <circle class="sensor-ripple sensor-ripple-1" cx="0" cy="0" r="7" />
+              <circle class="sensor-ripple sensor-ripple-2" cx="0" cy="0" r="7" />
+              <rect class="sensor-led-core" x="-12" y="-5" width="24" height="10" rx="5" />
+              <text class="dt-sensor-label" x="0" y="-13" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-weight="700" font-size="12" text-anchor="middle">S2</text>
+            </g>
+
+            <g id="sensorNode3" class="sensor-node" transform="translate(219, 309)"><path d="M-17 4V13H17V4" fill="url(#v6Metal)" stroke="var(--twin-edge)"/><rect x="-16" y="-8" width="32" height="17" rx="4" fill="#253740" stroke="#657b86"/>
+              <circle class="sensor-ripple sensor-ripple-1" cx="0" cy="0" r="7" />
+              <circle class="sensor-ripple sensor-ripple-2" cx="0" cy="0" r="7" />
+              <rect class="sensor-led-core" x="-12" y="-5" width="24" height="10" rx="5" />
+              <text class="dt-sensor-label" x="0" y="-13" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-weight="700" font-size="12" text-anchor="middle">S3</text>
+            </g>
+
+            <!-- ชิ้นงานเรืองแสงสีฟ้าไซยาน (Workpiece เริ่มต้นที่ฝั่งขวา X=982) -->
+            <g id="workpieceObj" transform="translate(982, 165)" filter="url(#dtWorkpieceGlow)">
+              <rect
+                class="dt-workpiece-body"
+                x="-19"
+                y="-15"
+                width="38"
+                height="14"
+                rx="3.5"
+                fill="url(#dtWorkpieceGrad)"
+                stroke="#e0f2fe"
+                stroke-width="1.6"
+              />
+              <line class="dt-workpiece-glint" x1="-13" y1="-11.5" x2="13" y2="-11.5" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.85" />
+            </g>
+          </svg>
+          </div>
+
+        </div>
+
+        <div class="twin-legend"><span><i class="legend-piece"></i> ชิ้นงาน</span><span><i class="legend-sensor"></i> เซ็นเซอร์</span><span><i class="legend-route"></i> เส้นทางการผลิต ←</span><small>ภาพจำลองจากสถานะระบบ ไม่ใช่กล้องสด</small></div>
+        <!-- แถบปุ่มควบคุมจำลองเฉพาะกราฟิก Digital Twin -->
+        <div class="dt-controls-bar">
+          <div class="dt-control-group">
+            <button type="button" id="btnToggleAutoFlow" class="btn-dt btn-dt-primary">
+              ▶ จำลองชิ้นงานไหลอัตโนมัติ (เฉพาะภาพ)
+            </button>
+            <button type="button" id="btnResetTwin" class="btn-dt btn-dt-reset">
+              ↺ รีเซ็ตภาพ
+            </button>
+          </div>
+
+          <div class="dt-control-group">
+            <span class="dt-control-label">เช็กตำแหน่งภาพ:</span>
+
+            <div class="sensor-test-box">
+              <span class="sensor-test-tag">S1</span>
+              <button type="button" class="btn-sensor-step in-btn" id="btnS1In" onclick="testSensorStep(1, true)">เข้า</button>
+              <button type="button" class="btn-sensor-step out-btn active" id="btnS1Out" onclick="testSensorStep(1, false)">ออก</button>
+            </div>
+
+            <div class="sensor-test-box">
+              <span class="sensor-test-tag">S2</span>
+              <button type="button" class="btn-sensor-step in-btn" id="btnS2In" onclick="testSensorStep(2, true)">เข้า</button>
+              <button type="button" class="btn-sensor-step out-btn active" id="btnS2Out" onclick="testSensorStep(2, false)">ออก</button>
+            </div>
+
+            <div class="sensor-test-box">
+              <span class="sensor-test-tag">S3</span>
+              <button type="button" class="btn-sensor-step in-btn" id="btnS3In" onclick="testSensorStep(3, true)">เข้า</button>
+              <button type="button" class="btn-sensor-step out-btn active" id="btnS3Out" onclick="testSensorStep(3, false)">ออก</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           การ์ดจำลองเซ็นเซอร์ (ทดสอบโดยไม่ต้องใช้บอร์ด) + เชื่อมต่อ Arduino
+      ========================================================== -->
+      <div class="card simulator-card">
+        <div class="card-header" style="flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+          <span class="card-title text-amber">จำลองเซ็นเซอร์ทดสอบระบบ & เชื่อมต่อบอร์ด Arduino (1 ➔ 2 ➔ 3)</span>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span id="arduinoStatusBadge" class="std-badge">🔌 โหมดจำลอง (ยังไม่ต่อบอร์ด)</span>
+            <button type="button" id="btnConnectArduino" class="btn btn-blue btn-sm">
+              🔌 เชื่อมต่อ Arduino (USB)
+            </button>
+          </div>
+        </div>
+
+        <!-- ปุ่มกดจำลองเซ็นเซอร์ 1 -> 2 -> 3 สำหรับทดสอบจับเวลา & บันทึกชิ้นงานจริง -->
+        <div class="sim-sensor-bar">
+          <button type="button" id="btnSimSensor1" class="btn btn-blue">
+            1️⃣ กด Sensor 1 (เริ่มจับเวลา S1)
+          </button>
+          <button type="button" id="btnSimSensor2" class="btn btn-amber" disabled>
+            2️⃣ กด Sensor 2 (จบ S1 ➔ เริ่ม S2)
+          </button>
+          <button type="button" id="btnSimSensor3" class="btn btn-green" disabled>
+            3️⃣ กด Sensor 3 (จบ S2 ➔ บันทึกชิ้นงาน)
+          </button>
+          <button type="button" id="btnSimResetCycle" class="btn btn-red btn-sm" style="flex: 0 0 auto;" title="รีเซ็ตเฉพาะรอบที่กำลังจับเวลาอยู่">
+            ↺ รีเซ็ตรอบนี้
+          </button>
+        </div>
+
+        <div id="arduinoSerialLog" class="idle-monitor" style="width: 100%;">
+          สถานะเซ็นเซอร์: กดปุ่ม '▶ เดินเครื่อง (Start)' ด้านบน แล้วกดปุ่มจำลอง Sensor 1 ➔ 2 ➔ 3 เพื่อทดสอบได้ทันทีครับ
+        </div>
+      </div>
+
+</section>
+<section id="page-analysis" class="page-section"><div class="v8-page-head"><div><div class="eyebrow-label">02 / PERFORMANCE ANALYTICS</div><h2>วิเคราะห์ประสิทธิภาพ</h2><p>เจาะลึก OEE และจัดลำดับความสูญเสีย</p></div></div><div class="card v8-pareto"><div class="card-header"><span class="card-title">Pareto · เวลาสูญเสียที่บันทึก</span><span class="v8-tag">SECONDS</span></div><div class="v8-loss-top"><div><small>รวมความสูญเสียที่บันทึก</small><strong id="v8LossTotal">0.00 วิ</strong></div><div><small>สูงสุด</small><strong id="v8LossLargest">—</strong></div></div><div class="v8-pareto-scroll"><svg id="v8Pareto" viewBox="0 0 600 268" role="img" aria-label="กราฟพาเรโตความสูญเสีย"></svg></div><div id="v8LossRows" class="v8-loss-rows"></div><div class="v8-insight"><span>ข้อเสนอแนะ</span><p id="v8LossInsight">ยังไม่มีความสูญเสียที่บันทึก</p></div><p class="card-footnote" id="v8LossCoverage"></p><p class="card-footnote">วิเคราะห์เฉพาะ Setup, Breakdown, Manual Minor Stop และ Speed Loss ที่เข้าเกณฑ์ตาม V7 ไม่ใช่การแจกแจง OEE ทั้งหมด; ไม่รวมคะแนนเสียคุณภาพเป็นวินาที</p></div>      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">เปรียบเทียบ OEE & A-P-Q (รวม vs แยก Station)</span>
+          </div>
+          <div class="chart-legend">
+            <span><i style="background:#22c55e;"></i> ภาพรวมทั้งไลน์</span>
+            <span><i style="background:#0ea5e9;"></i> Station 1</span>
+            <span><i style="background:#f59e0b;"></i> Station 2</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="oeeCompareChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">แนวโน้ม OEE สะสม ณ จุดจบชิ้นงาน</span>
+          </div>
+          <div class="chart-legend">
+            <span><i style="background:#22c55e;"></i> OEE รวม</span>
+            <span><i style="background:#0ea5e9;"></i> OEE Station 1</span>
+            <span><i style="background:#f59e0b;"></i> OEE Station 2</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="oeeTrendChart"></canvas>
+          </div>
+          <div class="card-footnote">ข้อมูลใหม่ใช้ Minor Stop สะสม ณ เวลาจบชิ้นงาน; ข้อมูลเก่าไม่มีประวัติ Manual Stop ที่ยืนยันได้</div>
+        </div>
+      </div>
+
+</section>
+<section id="page-events" class="page-section"><div class="v8-page-head"><div><div class="eyebrow-label">03 / ACTIVITY & RECORDS</div><h2>ประวัติเหตุการณ์และการผลิต</h2><p>ตรวจสอบสถานะ การผลิต QC และซิงค์ข้อมูลย้อนหลัง</p></div></div><div class="card"><div class="card-header"><span class="card-title">Machine event log</span><span class="v8-tag" id="v8EventStatus">กำลังเชื่อมต่อ</span></div><div class="v8-toolbar"><label>ประเภท <select id="v8EventFilter"><option value="all">ทั้งหมด</option><option value="machine">สถานะเครื่อง</option><option value="production">การผลิต</option><option value="qc">ตรวจคุณภาพ</option><option value="sync">Google Sheets</option></select></label><button class="btn btn-sm" type="button" id="v8DownloadEvents">ส่งออก CSV</button></div><div id="v8EventList" class="v8-event-list"><p class="vision-muted">ยังไม่มีเหตุการณ์</p></div><p class="card-footnote">แสดงล่าสุด 150 เหตุการณ์ตั้งแต่เริ่มใช้ V8 · ไม่ย้อนสร้างประวัติเก่า · Reset ข้อมูลการผลิตไม่ลบ log</p></div>      <div class="card">
+        <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+          <span class="card-title">รายการชิ้นงานที่ผลิตเสร็จล่าสุด (พร้อมรูปหลักฐานจากพนักงาน)</span>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span id="autoSheetStatus" class="std-badge">☁️ ซิงค์อัตโนมัติ: รอตั้งค่า URL</span>
+            <button type="button" id="btnExportGoogleSheet" class="btn btn-green btn-sm">
+              🔄 ซิงค์ลง Sheets ตอนนี้
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัสชิ้นงาน</th>
+                <th>เวลาโลกจริงที่บันทึก</th>
+                <th>Station 1 (วิ)</th>
+                <th>Station 2 (วิ)</th>
+                <th>เวลารวม (วิ)</th>
+                <th>Speed Loss S1 / S2 (วิ)</th>
+                <th>คุณภาพ Station 1</th>
+                <th>คุณภาพ Station 2</th>
+                <th>หลักฐานรูป</th>
+                <th>หมายเหตุ Q</th>
+              </tr>
+            </thead>
+            <tbody id="partsTableBody">
+              <tr><td colspan="10" class="empty-cell">ยังไม่มีข้อมูลการผลิต</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         หน้าของผู้จัดการ 2: ตั้งค่าเวลามาตรฐาน, USL/LSL & Google Sheets
+    =========================================== -->
+    <section id="page-settings" class="page-section">
+      <div class="page-heading">
+        <h2 class="section-title">ตั้งค่าเวลามาตรฐาน สเปก QC (USL/LSL) และสิทธิ์ผู้จัดการ</h2>
+        <p class="section-subtitle">กำหนดเป้าหมาย Ideal Cycle Time ขอบเขตเวลา USL/LSL เกณฑ์เปลี่ยนสถานะ รหัสผ่าน และลิงก์ Google Sheets</p>
+      </div>
+      
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">1. เวลามาตรฐาน & ขอบเขตสเปก QC (USL / LSL)</span>
+          </div>
+          
+          <div class="form-group">
+            <label for="inputStdS1">เวลามาตรฐาน Station 1 (วินาที / ชิ้น):</label>
+            <input type="number" id="inputStdS1" step="0.1" min="0.1" value="10" />
+          </div>
+
+          <div class="grid-2" style="margin-bottom: 12px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="inputLslS1">LSL Station 1 (ต่ำสุด - วิ):</label>
+              <input type="number" id="inputLslS1" step="0.1" min="0" value="8" />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="inputUslS1">USL Station 1 (สูงสุด - วิ):</label>
+              <input type="number" id="inputUslS1" step="0.1" min="0.1" value="12" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="inputStdS2">เวลามาตรฐาน Station 2 (วินาที / ชิ้น):</label>
+            <input type="number" id="inputStdS2" step="0.1" min="0.1" value="12" />
+          </div>
+
+          <div class="grid-2" style="margin-bottom: 12px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="inputLslS2">LSL Station 2 (ต่ำสุด - วิ):</label>
+              <input type="number" id="inputLslS2" step="0.1" min="0" value="10" />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="inputUslS2">USL Station 2 (สูงสุด - วิ):</label>
+              <input type="number" id="inputUslS2" step="0.1" min="0.1" value="14" />
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="card-header">
+            <span class="card-title">2. เกณฑ์ความสูญเสีย (Minor Stop / Setup / Breakdown / Speed Loss)</span>
+          </div>
+          
+          <div class="form-group">
+            <label>Minor Stop: ควบคุมด้วยปุ่มหยุดเครื่อง</label>
+            <small class="timer-status">กด Minor Stop เพื่อเริ่มจับเวลา กด Start เพื่อสิ้นสุด • นับเข้า Performance และ OEE</small>
+          </div>
+          <div class="form-group">
+            <label for="inputSpeedLossTime">Speed Loss: เวลาที่อนุญาตให้เกินมาตรฐาน (วินาที / สถานี):</label>
+            <input type="number" id="inputSpeedLossTime" step="0.1" min="0" value="2" />
+            <small class="timer-status">เช่น มาตรฐาน 10 วิ + 2 วิ: เกิน 12 วิจึงแจ้ง Speed Loss (นับส่วนเกินจาก 10 วิ)</small>
+          </div>
+          <div class="form-group">
+            <label for="inputSetupTime">หากไม่ออกภายในกี่วินาที ให้ถือเป็น Setup (ไฟเหลือง):</label>
+            <input type="number" id="inputSetupTime" step="1" min="1" value="15" />
+          </div>
+
+          <div class="form-group">
+            <label for="inputBreakdownTime">หากนานเกินกี่วินาที ให้ถือเป็น Breakdown (ไฟแดง):</label>
+            <input type="number" id="inputBreakdownTime" step="1" min="2" value="30" />
+          </div>
+
+          <hr class="divider" />
+
+          <div class="card-header">
+            <span class="card-title">3. รหัสผ่านเข้าโหมดผู้จัดการ (Manager PIN)</span>
+          </div>
+
+          <div class="form-group">
+            <label for="inputManagerPin">ตั้งรหัสผ่านสำหรับเข้าหน้า Dashboard และ Setting:</label>
+            <input type="text" id="inputManagerPin" maxlength="20" placeholder="ค่าเริ่มต้นคือ 1234" value="1234" />
+          </div>
+
+          <hr class="divider" />
+
+          <div class="card-header">
+            <span class="card-title">4. เชื่อมต่อ Google Sheets (ซิงค์อัตโนมัติแยก 3 Sheet + ลิงก์รูป)</span>
+          </div>
+
+          <div class="form-group">
+            <label for="inputSheetWebhook">วาง URL ของ Google Apps Script Web App (ลงท้ายด้วย /exec):</label>
+            <input type="url" id="inputSheetWebhook" placeholder="https://script.google.com/macros/s/...../exec" />
+          </div>
+
+          <div class="form-group"><label for="inputQcPass">เกณฑ์ผ่าน QC ต่อสถานี (%)</label><input type="number" min="1" max="100" step="1" id="inputQcPass" value="90"><small class="vision-muted">ผ่านเมื่อยืนยันผลแล้วและทั้งสองสถานีถึงเกณฑ์ ไม่เปลี่ยนสูตร OEE</small></div>
+          <button id="btnSaveSettings" class="btn btn-green" style="width: 100%;">บันทึกการตั้งค่าทั้งหมดลง Firebase</button>
+        </div>
+
+        <div class="card card-danger-border">
+          <div class="card-header">
+            <span class="card-title text-red">รีเซ็ตระบบสำหรับเริ่มการทดลองใหม่</span>
+          </div>
+          <p class="reset-desc">
+            เมื่อกดปุ่มด้านล่าง ข้อมูลเวลา Run, Minor Stop, Speed Loss, Setup, Breakdown จำนวนรอบที่เกิด และรายการชิ้นงานทั้งหมดจะถูกล้างเป็น 0 (ประวัติเหตุการณ์ V8 ยังเก็บไว้) (ค่าเวลามาตรฐาน ค่า USL/LSL เกณฑ์ Speed Loss/Setup/Breakdown รหัสผ่าน และลิงก์ Google Sheets จะยังคงอยู่)
+          </p>
+          <button id="btnResetAllData" class="btn btn-red" style="width: 100%;">ล้างข้อมูลการผลิตทั้งหมด (Reset)</button>
+          <p class="card-footnote">ต้องยืนยันรหัสผ่านผู้จัดการทุกครั้งก่อนล้างข้อมูล</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         หน้าของผู้จัดการ 3: QC CONTROL CHART (I-MR CHART)
+    =========================================== -->
+    <section id="page-manager-qc" class="page-section">
+      <div class="page-heading qc-page-header">
+        <div>
+          <h2 class="section-title">Statistical Process Control (I-MR Control Chart)</h2>
+          <p class="section-subtitle">วิเคราะห์เสถียรภาพเวลาการผลิตเทียบกับขอบเขตควบคุม (CL, UCL, LCL) และขอบเขตสเปก (USL, LSL)</p>
+        </div>
+
+        <div class="nav-tabs">
+          <button type="button" class="tab-btn active" data-qc-station="S1">Station 1</button>
+          <button type="button" class="tab-btn" data-qc-station="S2">Station 2</button>
+          <button type="button" class="tab-btn" data-qc-station="TOTAL">รวมทั้งสายการผลิต</button>
+        </div>
+      </div>
+
+<div class="card v8-qc-card"><div class="card-header"><span class="card-title">Inspection status</span><span class="v8-tag">CONFIRMED QC</span></div><div class="v8-qc-summary" id="v8MgrSummary"><div class="v8-qstat"><small>ทั้งหมด</small><strong id="v8MgrTotal">0</strong></div><div class="v8-qstat pending"><small>รอตรวจ</small><strong id="v8MgrPending">0</strong></div><div class="v8-qstat passed"><small>ผ่าน</small><strong id="v8MgrPass">0</strong></div><div class="v8-qstat failed"><small>ไม่ผ่าน</small><strong id="v8MgrFail">0</strong></div></div><div class="v8-qtrack"><div id="v8MgrPassBar" class="pass"></div><div id="v8MgrFailBar" class="fail"></div><div id="v8MgrPendingBar" class="pending"></div></div><p class="v8-meta" id="v8MgrRule">เกณฑ์ผ่าน: ทั้งสองสถานี ≥ 90%</p><div class="v8-toolbar"><label>กรองชิ้นงาน <select id="v8QcFilter"><option value="all">ทั้งหมด</option><option value="pending">รอตรวจ</option><option value="pass">ผ่าน</option><option value="fail">ไม่ผ่าน</option></select></label><span id="v8QcShown" class="v8-meta"></span></div><div class="table-wrap v8-qc-table"><table><thead><tr><th>ชิ้นงาน</th><th>สถานะ</th><th>Q S1 / S2</th><th>โปรแกรมเสนอ S1 / S2</th><th>ผลยืนยันเฉลี่ย</th><th>หลักฐาน</th></tr></thead><tbody id="v8QcRows"></tbody></table></div><p class="card-footnote">สถานะผ่าน/ไม่ผ่านเป็นเกณฑ์แยกจากสูตร Q ของ OEE เดิม; ชิ้นงานที่ยังไม่ตรวจไม่ถูกนับว่าผ่าน</p></div>
+      <div class="grid-3" style="margin-bottom: 16px;">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title text-green">ขอบเขตควบคุม (Control Limits)</span>
+          </div>
+          <div class="apq-row">
+            <div class="apq-item"><span>LCL (-3σ)</span><strong id="qcStatLCL" class="text-amber">-</strong></div>
+            <div class="apq-item"><span>CL (ค่าเฉลี่ย)</span><strong id="qcStatCL" class="text-green">-</strong></div>
+            <div class="apq-item"><span>UCL (+3σ)</span><strong id="qcStatUCL" class="text-amber">-</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title text-red">ขอบเขตสเปก (Spec Limits)</span>
+          </div>
+          <div class="apq-row">
+            <div class="apq-item"><span>LSL (ต่ำสุด)</span><strong id="qcStatLSL" class="text-red">-</strong></div>
+            <div class="apq-item"><span>USL (สูงสุด)</span><strong id="qcStatUSL" class="text-red">-</strong></div>
+            <div class="apq-item"><span>MR̄ / UCL_MR</span><strong><span id="qcStatMrBar">-</span> / <span id="qcStatUclMr">-</span></strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title text-primary">ความสามารถกระบวนการ (Capability)</span>
+          </div>
+          <div class="apq-row">
+            <div class="apq-item"><span>Cp</span><strong id="qcStatCp">-</strong></div>
+            <div class="apq-item"><span>Cpk (เป้า ≥ 1.33)</span><strong id="qcStatCpk">-</strong></div>
+          </div>
+          <div id="qcStatOutCount" class="card-footnote" style="margin-top: 8px;">
+            หลุดสเปก (USL/LSL): 0 ชิ้น | หลุดควบคุม (UCL/LCL): 0 ชิ้น
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
+          <span id="mgrQcChartTitle" class="card-title">I-Chart (Individual Control Chart): เวลาผลิต Station 1</span>
+          <span id="mgrQcSpecBadge" class="std-badge">สเปกที่ตั้งไว้: LSL = 8 วิ | USL = 12 วิ</span>
+        </div>
+        <div class="chart-legend" style="flex-wrap: wrap;">
+          <span><i style="background:#0ea5e9;"></i> เวลาผลิตจริงรายชิ้น</span>
+          <span><i style="background:#22c55e;"></i> CL (ค่าเฉลี่ย)</span>
+          <span><i style="background:#f59e0b;"></i> UCL / LCL (±3σ)</span>
+          <span><i style="background:#ef4444;"></i> USL / LSL (สเปกที่ตั้งค่า)</span>
+        </div>
+        <div class="chart-box-tall">
+          <canvas id="mgrIChartCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header">
+          <span class="card-title">MR-Chart (Moving Range Chart): ความแปรปรวนระหว่างชิ้นที่ติดกัน</span>
+        </div>
+        <div class="chart-legend">
+          <span><i style="background:#a855f7;"></i> ค่า Moving Range (|xᵢ - xᵢ₋₁|)</span>
+          <span><i style="background:#22c55e;"></i> MR̄ (ค่าเฉลี่ย MR)</span>
+          <span><i style="background:#f59e0b;"></i> UCL_MR (3.267 × MR̄)</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="mgrMRChartCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">ตารางตรวจสอบสถานะ Control Chart รายชิ้น</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัสชิ้นงาน</th>
+                <th>เวลาที่บันทึก</th>
+                <th>เวลาผลิตจริง</th>
+                <th>Moving Range (MR)</th>
+                <th>ช่วงสเปก (LSL - USL)</th>
+                <th>ช่วงควบคุม (LCL - UCL)</th>
+                <th>สถานะทางสถิติ</th>
+              </tr>
+            </thead>
+            <tbody id="mgrQcTableBody">
+              <tr><td colspan="7" class="empty-cell">ยังไม่มีข้อมูลชิ้นงานสำหรับสร้าง Control Chart</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Popup กรอกรหัสผ่านเข้าโหมดผู้จัดการ -->
+  <div id="managerLoginModal" class="modal-backdrop" style="z-index: 1050;">
+    <div class="modal-content" style="max-width: 420px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">🔒 เข้าสู่โหมดผู้จัดการ</h3>
+          <small class="modal-sub">กรอกรหัสผ่านเพื่อเข้าดู Dashboard, Setting และ QC</small>
+        </div>
+        <button type="button" id="btnCloseLoginModal" class="btn btn-red btn-sm">✕ ปิด</button>
+      </div>
+
+      <form id="managerLoginForm">
+        <div class="form-group">
+          <label for="managerPasswordInput">รหัสผ่านผู้จัดการ:</label>
+          <input
+            type="password"
+            id="managerPasswordInput"
+            placeholder="กรอกรหัสผ่าน..."
+            autocomplete="current-password"
+            required
+          />
+          <small class="login-hint">รหัสผ่านเริ่มต้น: <strong>1234</strong> (เปลี่ยนได้ในหน้า Setting)</small>
+          <div id="managerLoginError" class="login-error" style="display: none;">
+            ❌ รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-blue" style="width: 100%;">
+          🔓 ยืนยันเข้าสู่ระบบผู้จัดการ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <dialog id="resetGuardDialog" class="v81-reset-dialog" aria-labelledby="resetGuardTitle" aria-describedby="resetGuardDescription">
+    <form id="resetGuardForm">
+      <div class="eyebrow-label">AUTHORIZED ACTION / RESET</div>
+      <h3 id="resetGuardTitle">ยืนยันการ Reset</h3>
+      <p id="resetGuardDescription"></p>
+      <label for="resetGuardPin">รหัสผ่านผู้จัดการ</label>
+      <input id="resetGuardPin" type="password" autocomplete="off" required maxlength="20" placeholder="กรอกรหัสผ่านเพื่อยืนยัน" />
+      <p id="resetGuardError" role="alert" aria-live="polite"></p>
+      <div class="v81-reset-actions"><button type="button" class="btn" id="resetGuardCancel">ยกเลิก</button><button type="submit" class="btn btn-red">ยืนยัน Reset</button></div>
+    </form>
+  </dialog>
+
+  <!-- Popup ดูรายละเอียดเจาะลึกของแต่ละ Station -->
+  <div id="stationDetailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalStationTitle">
+    <div class="modal-content v81-station-detail">
+      <div class="modal-header v81-detail-head">
+        <div>
+          <div class="eyebrow-label">STATION / PERFORMANCE DETAIL</div>
+          <h3 id="modalStationTitle" class="modal-title">รายละเอียดข้อมูล Station 1</h3>
+          <small id="modalStationSubtitle" class="modal-sub">เวลามาตรฐาน: 10 วินาที/ชิ้น</small>
+        </div>
+        <button type="button" id="btnCloseModal" class="btn btn-red btn-sm">✕ ปิด</button>
+      </div>
+
+      <div class="v81-detail-label">01 / ประสิทธิภาพและเวลาผลิต <span id="v81DetailParts">—</span></div>
+      <div class="modal-kpi-grid">
+        <div class="modal-kpi-box">
+          <span>ค่า OEE สถานีนี้</span>
+          <strong id="modalOeeVal" class="text-green">0.0%</strong>
+        </div>
+        <div class="modal-kpi-box">
+          <span>Performance (P)</span>
+          <strong id="modalPerfVal" class="text-primary">0.0%</strong>
+        </div>
+        <div class="modal-kpi-box"><span>Availability (A) · ทั้งสาย</span><strong id="v81DetailA">—</strong></div>
+        <div class="modal-kpi-box"><span>Quality (Q) · ตามสูตร OEE</span><strong id="v81DetailQ">—</strong></div>
+        <div class="modal-kpi-box">
+          <span>เวลาเฉลี่ยจริง / ชิ้น</span>
+          <strong id="modalAvgTime" class="text-amber">0.00 วิ</strong>
+        </div>
+        <div class="modal-kpi-box">
+          <span>เร็วสุด / ช้าสุด</span>
+          <strong id="modalMinMaxTime" style="font-size: 1.05rem;">0.0 / 0.0 วิ</strong>
+        </div>
+      </div>
+
+      <div class="v81-detail-label">02 / ความสูญเสียและคุณภาพ</div>
+      <div class="v81-detail-panels">
+        <section class="v81-detail-panel"><div class="v81-panel-head"><span>TIME &amp; LOSS</span><strong id="v81DetailSpeed" class="text-amber">—</strong><small>Speed Loss ที่บันทึก (วิ)</small></div>
+          <dl><div><dt>เวลาผลิตจริงสะสม</dt><dd id="v81DetailTotal">—</dd></div><div><dt>ชิ้นงานเกิด Speed Loss</dt><dd id="v81DetailSpeedCount">—</dd></div><div><dt>เกณฑ์ Speed Loss ปัจจุบัน</dt><dd id="v81DetailSpeedLimit">—</dd></div><div><dt>Minor Stop จัดสรร</dt><dd id="v81DetailMinor">—</dd></div></dl><p class="card-footnote" id="v81DetailCoverage"></p></section>
+        <section class="v81-detail-panel"><div class="v81-panel-head"><span>QUALITY &amp; SPEC</span><strong id="v81DetailQcAvg" class="text-primary">—</strong><small>Q เฉลี่ยเฉพาะชิ้นที่ตรวจแล้ว</small></div>
+          <div class="v81-qc-counts"><div><small>ผ่าน</small><b id="v81DetailPass" class="text-green">0</b></div><div><small>ไม่ผ่าน</small><b id="v81DetailFail" class="text-red">0</b></div><div><small>รอตรวจ</small><b id="v81DetailPending" class="text-amber">0</b></div></div>
+          <dl><div><dt>เกณฑ์ผ่าน Q สถานีนี้</dt><dd id="v81DetailQcLimit">—</dd></div><div><dt>LSL / USL ปัจจุบัน</dt><dd id="v81DetailSpec">—</dd></div><div><dt>หลุดสเปกเวลา</dt><dd id="v81DetailSpecOut">—</dd></div><div><dt>Cpk (อย่างน้อย 20 ชิ้น)</dt><dd id="v81DetailCpk">—</dd></div></dl><p class="card-footnote">สถานะ QC เป็นรายสถานี ไม่ใช่ผลผ่านทั้งชิ้นงาน</p></section>
+      </div>
+      <div class="v81-detail-label">03 / เวลาผลิตจริง · ล่าสุดไม่เกิน 20 ชิ้น</div>
+      <div class="card modal-chart-card">
+        <div class="card-header">
+          <span id="modalChartTitle" class="card-title">กราฟเวลาทำงานจริงรายชิ้น เทียบกับเวลามาตรฐาน (วินาที)</span>
+        </div>
+        <div class="chart-legend">
+          <span><i style="background:#0ea5e9;"></i> เวลาทำงานจริง (วิ)</span>
+          <span><i style="background:#ef4444;"></i> เส้นเวลามาตรฐาน (วิ)</span>
+          <span><i style="background:#f59e0b;"></i> Speed Loss ที่บันทึก</span>
+          <span><i style="background:#94a3b8;"></i> ไม่มีข้อมูล Speed Loss เดิม</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="stationDetailChart"></canvas>
+        </div>
+      </div>
+
+      <div class="v81-detail-label">04 / รายการชิ้นงาน <span id="v81DetailShown">—</span></div>
+      <div class="v81-detail-tools"><label for="v81DetailFilter">แสดง <select id="v81DetailFilter"><option value="all">ทุกชิ้นงาน</option><option value="speed">เกิด Speed Loss</option><option value="spec">หลุดสเปกเวลา</option><option value="pending">รอตรวจ QC</option><option value="fail">QC ไม่ผ่านสถานีนี้</option><option value="pass">QC ผ่านสถานีนี้</option></select></label><small>เลื่อนตารางซ้าย–ขวาเพื่อดูข้อมูลทั้งหมด</small></div>
+      <div class="table-wrap v81-detail-table" style="max-height: 320px; overflow-y: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>รหัสชิ้นงาน</th>
+              <th>เวลาโลกจริงที่บันทึก</th>
+              <th>เวลาที่ใช้ (วิ)</th>
+              <th>A (ชิ้นนี้)</th>
+              <th>P (ชิ้นนี้)</th>
+              <th>Q (สถานีนี้)</th>
+              <th>OEE (ชิ้นนี้)</th>
+              <th>Speed Loss (วิ)</th><th>Minor Stop จัดสรร (วิ)</th><th>สเปกเวลา</th><th>สถานะ QC</th><th>โน๊ตค่า Q</th>
+            </tr>
+          </thead>
+          <tbody id="modalPartsTableBody">
+            <tr><td colspan="12" class="empty-cell">ยังไม่มีข้อมูลชิ้นงาน</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="card-footnote">* ค่าประมาณรายชิ้นเมื่อประวัติเดิมไม่มีค่ามาตรฐานหรือ Minor Stop ครบ · — คือไม่ทราบ/ยังไม่มีข้อมูล · ค่า KPI ด้านบนใช้สูตร OEE เดิม</p>
+    </div>
+  </div>
+
+  <!-- Popup ขยายดูรูปภาพหลักฐานค่า Q -->
+  <div id="qcImageModal" class="modal-backdrop">
+    <div class="modal-content" style="max-width: 640px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="qcModalTitle" class="modal-title">หลักฐานรูปภาพชิ้นงาน</h3>
+          <small id="qcModalCaption" class="modal-sub">-</small>
+        </div>
+        <button type="button" id="btnCloseQcModal" class="btn btn-red btn-sm">✕ ปิด</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="qcModalImg" src="" alt="รูปหลักฐานคุณภาพ" />
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       สคริปต์ควบคุม UI หลัก + แอนิเมชัน 3D
+  ========================================================== -->
+  <script>
+    (function initCoreUIAndVisuals() {
+      if (window.location.protocol === "file:") {
+        const st = document.getElementById("firebaseStatus");
+        if (st) st.textContent = "⚠️ กรุณาเปิดผ่าน Live Server";
+      }
+
+      const btnThemeToggle = document.getElementById("btnThemeToggle");
+      const themeIcon = document.getElementById("themeIcon");
+      const themeText = document.getElementById("themeText");
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("oee_cnc_theme", theme);
+        if (themeIcon) themeIcon.textContent = theme === "light" ? "🌙" : "☀️";
+        if (themeText) themeText.textContent = theme === "light" ? "โหมดมืด" : "โหมดสว่าง";
+      }
+
+      const savedTheme = localStorage.getItem("oee_cnc_theme") || "dark";
+      applyTheme(savedTheme);
+
+      const welcomeGate = document.getElementById("welcomeRoleGate");
+      const loginModal = document.getElementById("managerLoginModal");
+      const loginInput = document.getElementById("managerPasswordInput");
+      const loginError = document.getElementById("managerLoginError");
+
+      window.OEE_UI = {
+        managerPin: "1234",
+        isManager: sessionStorage.getItem("oee_session_role") === "manager",
+        onRender: null,
+        applyTheme,
+        openManagerLoginPopup() {
+          if (loginInput) loginInput.value = "";
+          if (loginError) loginError.style.display = "none";
+          if (loginModal) loginModal.classList.add("open");
+          setTimeout(() => { if (loginInput) loginInput.focus(); }, 50);
+        },
+        setRoleMode(isManager) {
+          this.isManager = Boolean(isManager);
+          sessionStorage.setItem("oee_session_role", this.isManager ? "manager" : "visitor");
+
+          if (welcomeGate) welcomeGate.classList.remove("open");
+
+          const roleBadge = document.getElementById("roleBadge");
+          const operatorNavTabs = document.getElementById("operatorNavTabs");
+          const managerNavTabs = document.getElementById("managerNavTabs");
+
+          document.querySelectorAll(".page-section").forEach(sec => sec.classList.remove("active"));
+
+          if (this.isManager) {
+            if (roleBadge) {
+              roleBadge.textContent = "👔 โหมดผู้จัดการ";
+              roleBadge.className = "role-badge role-manager";
+            }
+            if (operatorNavTabs) operatorNavTabs.style.display = "none";
+            if (managerNavTabs) {
+              managerNavTabs.style.display = "flex";
+              managerNavTabs.querySelectorAll(".tab-btn").forEach((b, idx) => {
+                b.classList.toggle("active", idx === 0);
+              });
+            }
+            const dashPage = document.getElementById("page-dashboard");
+            if (dashPage) dashPage.classList.add("active");
+          } else {
+            if (roleBadge) {
+              roleBadge.textContent = "👷 พนักงาน";
+              roleBadge.className = "role-badge role-operator";
+            }
+            if (operatorNavTabs) operatorNavTabs.style.display = "flex";
+            if (managerNavTabs) managerNavTabs.style.display = "none";
+
+            const qcPage = document.getElementById("page-qc");
+            if (qcPage) qcPage.classList.add("active");
+          }
+
+          document.dispatchEvent(new Event("oee-role-change"));
+          if (typeof this.onRender === "function") {
+            requestAnimationFrame(() => this.onRender());
+          }
+        }
+      };
+
+      const btnChooseVisitor = document.getElementById("btnChooseVisitor");
+      if (btnChooseVisitor) {
+        btnChooseVisitor.addEventListener("click", () => window.OEE_UI.setRoleMode(false));
+      }
+
+      const btnChooseManager = document.getElementById("btnChooseManager");
+      if (btnChooseManager) {
+        btnChooseManager.addEventListener("click", () => window.OEE_UI.openManagerLoginPopup());
+      }
+
+      const btnOpenRoleGate = document.getElementById("btnOpenRoleGate");
+      if (btnOpenRoleGate) {
+        btnOpenRoleGate.addEventListener("click", () => {
+          if (welcomeGate) welcomeGate.classList.add("open");
+        });
+      }
+
+      const btnCloseLoginModal = document.getElementById("btnCloseLoginModal");
+      if (btnCloseLoginModal) {
+        btnCloseLoginModal.addEventListener("click", () => {
+          if (loginModal) loginModal.classList.remove("open");
+        });
+      }
+
+      if (loginModal) {
+        loginModal.addEventListener("click", (e) => {
+          if (e.target === loginModal) loginModal.classList.remove("open");
+        });
+      }
+
+      const managerLoginForm = document.getElementById("managerLoginForm");
+      if (managerLoginForm) {
+        managerLoginForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const enteredPin = loginInput ? loginInput.value.trim() : "";
+          const validPin = String(window.OEE_UI.managerPin || "1234");
+
+          if (enteredPin === validPin) {
+            if (loginModal) loginModal.classList.remove("open");
+            if (loginError) loginError.style.display = "none";
+            window.OEE_UI.setRoleMode(true);
+          } else {
+            if (loginError) loginError.style.display = "block";
+            if (loginInput) {
+              loginInput.value = "";
+              loginInput.focus();
+            }
+          }
+        });
+      }
+
+      if (btnThemeToggle) {
+        btnThemeToggle.addEventListener("click", () => {
+          const current = document.documentElement.getAttribute("data-theme");
+          const next = current === "light" ? "dark" : "light";
+          applyTheme(next);
+          if (typeof window.OEE_UI.onRender === "function") {
+            window.OEE_UI.onRender();
+          }
+        });
+      }
+
+      document.querySelectorAll("#managerNavTabs .tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!window.OEE_UI.isManager) return;
+          document.querySelectorAll("#managerNavTabs .tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".page-section").forEach(sec => sec.classList.remove("active"));
+          btn.classList.add("active");
+          const targetSec = document.getElementById(btn.dataset.target);
+          if (targetSec) targetSec.classList.add("active");
+          if (typeof window.OEE_UI.onRender === "function") {
+            requestAnimationFrame(() => window.OEE_UI.onRender());
+          }
+        });
+      });
+
+      const initialSessionRole = sessionStorage.getItem("oee_session_role");
+      if (initialSessionRole === "manager") {
+        window.OEE_UI.setRoleMode(true);
+      } else if (initialSessionRole === "visitor") {
+        window.OEE_UI.setRoleMode(false);
+      } else if (welcomeGate) {
+        welcomeGate.classList.add("open");
+      }
+
+    })();
+  </script>
+
+  <!-- =========================================================
+       สคริปต์ระบบจำลอง DIGITAL TWIN & API เชื่อมต่อเซนเซอร์จริง (ไหลช้านุ่มนวล + ซิงค์ทุกจอ)
+  ========================================================== -->
+  <script>
+    (function initDigitalTwinEngine() {
+      const TRACK_WAYPOINTS = [
+        { x: 982, y: 165, zone: "ENTRY FEEDER (LEVEL 1)" },
+        { x: 815, y: 165, zone: "ENTRY FEEDER (LEVEL 1)" },
+        { x: 715, y: 240, zone: "TRANSFER RAMP 01" },
+        { x: 485, y: 240, zone: "STATION 01 MACHINING ZONE" },
+        { x: 385, y: 315, zone: "TRANSFER RAMP 02" },
+        { x: 185, y: 315, zone: "STATION 02 MACHINING ZONE" },
+        { x: 145, y: 345, zone: "EXIT CHUTE" },
+        { x: 75, y: 345, zone: "COMPLETED OUTPUT TRAY" }
+      ];
+
+      const TRACK_SEGMENTS = [];
+      let TOTAL_TRACK_LENGTH = 0;
+      for (let i = 0; i < TRACK_WAYPOINTS.length - 1; i++) {
+        const p1 = TRACK_WAYPOINTS[i];
+        const p2 = TRACK_WAYPOINTS[i + 1];
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const length = Math.hypot(dx, dy);
+        const angleDeg = dx !== 0 ? (Math.atan(dy / dx) * 180) / Math.PI : 0;
+        TRACK_SEGMENTS.push({
+          startDist: TOTAL_TRACK_LENGTH,
+          endDist: TOTAL_TRACK_LENGTH + length,
+          length,
+          p1,
+          p2,
+          angleDeg,
+          zone: p1.zone
+        });
+        TOTAL_TRACK_LENGTH += length;
+      }
+
+      const SENSOR_ZONES = {
+        1: { minX: 862, maxX: 908, anchorDist: 97 },
+        2: { minX: 508, maxX: 575, anchorDist: 465 },
+        3: { minX: 204, maxX: 270, anchorDist: 895 }
+      };
+
+      const twinState = {
+        sensors: { 1: false, 2: false, 3: false },
+        distance: 0,
+        isAutoRunning: false,
+        rafId: null,
+        glideRafId: null,
+        stepTimers: [],
+        lastTimestamp: null,
+        dwellTimer: 0,
+        machinedSt1ThisCycle: false,
+        machinedSt2ThisCycle: false
+      };
+
+      const workpieceEl = document.getElementById("workpieceObj");
+      const cncHead1El = document.getElementById("cncHead1");
+      const cncHead2El = document.getElementById("cncHead2");
+      const stageLineStateEl = document.getElementById("stageLineStateTag");
+      const stageZoneEl = document.getElementById("stageZoneText");
+      const stageCoordEl = document.getElementById("stageCoordText");
+      const btnToggleAuto = document.getElementById("btnToggleAutoFlow");
+      const btnReset = document.getElementById("btnResetTwin");
+
+      function clearStepTimers() {
+        while (twinState.stepTimers.length > 0) {
+          clearTimeout(twinState.stepTimers.pop());
+        }
+      }
+
+      function scheduleStep(fn, delayMs) {
+        const id = setTimeout(fn, delayMs);
+        twinState.stepTimers.push(id);
+        return id;
+      }
+
+      function setMachineRunningState(status) {
+        if (!stageLineStateEl) return;
+        const st = String(status || "PAUSED").toUpperCase();
+        document.getElementById("digitalTwinSection")?.setAttribute("data-line-state", st);
+        if (st === "RUNNING") {
+          stageLineStateEl.textContent = "LINE: ONLINE • RUNNING";
+          stageLineStateEl.classList.add("line-online");
+        } else if (st === "MINOR_STOP") {
+          stageLineStateEl.textContent = "LINE: MINOR STOP";
+          stageLineStateEl.classList.remove("line-online");
+        } else if (st === "SETUP") {
+          stageLineStateEl.textContent = "LINE: SETUP";
+          stageLineStateEl.classList.remove("line-online");
+        } else if (st === "BREAKDOWN") {
+          stageLineStateEl.textContent = "LINE: BREAKDOWN";
+          stageLineStateEl.classList.remove("line-online");
+        } else {
+          stageLineStateEl.textContent = "LINE: STANDBY";
+          stageLineStateEl.classList.remove("line-online");
+        }
+      }
+
+      function setWorkpiecePosition(x, y, angleDeg = 0, zoneName = "") {
+        if (workpieceEl) {
+          workpieceEl.setAttribute(
+            "transform",
+            `translate(${x.toFixed(2)}, ${y.toFixed(2)}) rotate(${angleDeg.toFixed(2)})`
+          );
+        }
+        if (stageCoordEl) {
+          stageCoordEl.textContent = `POS: X=${Math.round(x)} | Y=${Math.round(y)}`;
+        }
+        if (zoneName && stageZoneEl) {
+          stageZoneEl.textContent = `ZONE: ${zoneName}`;
+        }
+      }
+
+      function setWorkpieceByDistance(dist) {
+        const clamped = Math.max(0, Math.min(TOTAL_TRACK_LENGTH, dist));
+        twinState.distance = clamped;
+
+        let activeSeg = TRACK_SEGMENTS[TRACK_SEGMENTS.length - 1];
+        for (let i = 0; i < TRACK_SEGMENTS.length; i++) {
+          if (clamped <= TRACK_SEGMENTS[i].endDist) {
+            activeSeg = TRACK_SEGMENTS[i];
+            break;
+          }
+        }
+
+        const localRatio = activeSeg.length > 0
+          ? (clamped - activeSeg.startDist) / activeSeg.length
+          : 0;
+        const x = activeSeg.p1.x + (activeSeg.p2.x - activeSeg.p1.x) * localRatio;
+        const y = activeSeg.p1.y + (activeSeg.p2.y - activeSeg.p1.y) * localRatio;
+
+        setWorkpiecePosition(x, y, activeSeg.angleDeg, activeSeg.zone);
+        return { x, y, angleDeg: activeSeg.angleDeg, zone: activeSeg.zone };
+      }
+
+      function glideToDistance(targetDist, durationMs = 2200, onComplete = null) {
+        if (twinState.glideRafId) {
+          cancelAnimationFrame(twinState.glideRafId);
+          twinState.glideRafId = null;
+        }
+        const startDist = twinState.distance;
+        const startTime = performance.now();
+
+        function step(now) {
+          const t = Math.min(1, (now - startTime) / Math.max(1, durationMs));
+          // การเคลื่อนที่แบบค่อยเร่งและค่อยชะลออย่างนุ่มนวล (Ease-in-out)
+          const eased = t < 0.5
+            ? 2 * t * t
+            : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          setWorkpieceByDistance(startDist + (targetDist - startDist) * eased);
+          if (t < 1) {
+            twinState.glideRafId = requestAnimationFrame(step);
+          } else {
+            twinState.glideRafId = null;
+            if (typeof onComplete === "function") onComplete();
+          }
+        }
+        twinState.glideRafId = requestAnimationFrame(step);
+      }
+
+      function setStationDrillState(stationIndex, isDrilling) {
+        const headEl = stationIndex === 1 ? cncHead1El : cncHead2El;
+        if (headEl) {
+          headEl.classList.toggle("drilling", Boolean(isDrilling));
+        }
+      }
+
+      function setSensorState(sensorIndex, isActive) {
+        const idx = Number(sensorIndex);
+        if (![1, 2, 3].includes(idx)) return;
+
+        const active = Boolean(isActive);
+        twinState.sensors[idx] = active;
+
+        const nodeEl = document.getElementById(`sensorNode${idx}`);
+        if (nodeEl) nodeEl.classList.toggle("active", active);
+
+        const badgeEl = document.getElementById(`badgeSensor${idx}`);
+        const badgeTextEl = document.getElementById(`badgeState${idx}`);
+        if (badgeEl) badgeEl.classList.toggle("detected", active);
+        if (badgeTextEl) badgeTextEl.textContent = active ? "DETECTED" : "IDLE";
+
+        const btnIn = document.getElementById(`btnS${idx}In`);
+        const btnOut = document.getElementById(`btnS${idx}Out`);
+        if (btnIn) btnIn.classList.toggle("active", active);
+        if (btnOut) btnOut.classList.toggle("active", !active);
+
+        if (idx === 2) setStationDrillState(1, active);
+        if (idx === 3) setStationDrillState(2, active);
+      }
+
+      function testSensorStep(sensorIndex, isEntering) {
+        stopAutoFlow();
+        clearStepTimers();
+        const idx = Number(sensorIndex);
+
+        if (isEntering) {
+          [1, 2, 3].forEach((s) => {
+            if (s !== idx) setSensorState(s, false);
+          });
+          setWorkpieceByDistance(SENSOR_ZONES[idx].anchorDist);
+          setSensorState(idx, true);
+        } else {
+          setSensorState(idx, false);
+          const nextDist = Math.min(TOTAL_TRACK_LENGTH, SENSOR_ZONES[idx].anchorDist + 48);
+          setWorkpieceByDistance(nextDist);
+        }
+      }
+
+      // โหมดไหลอัตโนมัติ (ปรับความเร็วให้ช้าลงเหลือ 55 px/s)
+      function autoFlowLoop(timestamp) {
+        if (!twinState.isAutoRunning) return;
+
+        if (!twinState.lastTimestamp) twinState.lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - twinState.lastTimestamp) / 1000);
+        twinState.lastTimestamp = timestamp;
+
+        if (twinState.dwellTimer > 0) {
+          twinState.dwellTimer -= dt;
+          twinState.rafId = requestAnimationFrame(autoFlowLoop);
+          return;
+        }
+
+        const speedPxPerSec = 55;
+        let nextDist = twinState.distance + speedPxPerSec * dt;
+
+        if (nextDist >= TOTAL_TRACK_LENGTH) {
+          nextDist = 0;
+          twinState.machinedSt1ThisCycle = false;
+          twinState.machinedSt2ThisCycle = false;
+        }
+
+        const pos = setWorkpieceByDistance(nextDist);
+
+        const inS1 = pos.x >= SENSOR_ZONES[1].minX && pos.x <= SENSOR_ZONES[1].maxX;
+        const inS2 = pos.x >= SENSOR_ZONES[2].minX && pos.x <= SENSOR_ZONES[2].maxX;
+        const inS3 = pos.x >= SENSOR_ZONES[3].minX && pos.x <= SENSOR_ZONES[3].maxX;
+
+        if (twinState.sensors[1] !== inS1) setSensorState(1, inS1);
+        if (twinState.sensors[2] !== inS2) setSensorState(2, inS2);
+        if (twinState.sensors[3] !== inS3) setSensorState(3, inS3);
+
+        if (inS2 && !twinState.machinedSt1ThisCycle && pos.x <= 546) {
+          twinState.machinedSt1ThisCycle = true;
+          twinState.dwellTimer = 1.2;
+        } else if (inS3 && !twinState.machinedSt2ThisCycle && pos.x <= 242) {
+          twinState.machinedSt2ThisCycle = true;
+          twinState.dwellTimer = 1.2;
+        }
+
+        twinState.rafId = requestAnimationFrame(autoFlowLoop);
+      }
+
+      function startAutoFlow() {
+        if (twinState.isAutoRunning) return;
+        clearStepTimers();
+        if (twinState.glideRafId) {
+          cancelAnimationFrame(twinState.glideRafId);
+          twinState.glideRafId = null;
+        }
+        twinState.isAutoRunning = true;
+        twinState.lastTimestamp = null;
+
+        if (btnToggleAuto) {
+          btnToggleAuto.classList.add("running");
+          btnToggleAuto.innerHTML = "⏸ หยุดจำลองชั่วคราว";
+        }
+        twinState.rafId = requestAnimationFrame(autoFlowLoop);
+      }
+
+      function stopAutoFlow() {
+        twinState.isAutoRunning = false;
+        if (twinState.rafId) {
+          cancelAnimationFrame(twinState.rafId);
+          twinState.rafId = null;
+        }
+        if (btnToggleAuto) {
+          btnToggleAuto.classList.remove("running");
+          btnToggleAuto.innerHTML = "▶ จำลองชิ้นงานไหลอัตโนมัติ (เฉพาะภาพ)";
+        }
+      }
+
+      function resetDigitalTwin() {
+        stopAutoFlow();
+        clearStepTimers();
+        if (twinState.glideRafId) {
+          cancelAnimationFrame(twinState.glideRafId);
+          twinState.glideRafId = null;
+        }
+        twinState.dwellTimer = 0;
+        twinState.machinedSt1ThisCycle = false;
+        twinState.machinedSt2ThisCycle = false;
+
+        [1, 2, 3].forEach((idx) => setSensorState(idx, false));
+        setStationDrillState(1, false);
+        setStationDrillState(2, false);
+        setWorkpieceByDistance(0);
+      }
+
+      if (btnToggleAuto) {
+        btnToggleAuto.addEventListener("click", () => {
+          if (twinState.isAutoRunning) stopAutoFlow();
+          else startAutoFlow();
+        });
+      }
+
+      if (btnReset) {
+        btnReset.addEventListener("click", resetDigitalTwin);
+      }
+
+      window.setSensorState = setSensorState;
+      window.testSensorStep = testSensorStep;
+      window.DigitalTwinCNC = {
+        setSensorState,
+        setWorkpiecePosition,
+        setWorkpieceByDistance,
+        setStationDrillState,
+        setMachineRunningState,
+        startAutoFlow,
+        stopAutoFlow,
+        reset: resetDigitalTwin,
+        // กู้คืนตำแหน่งชิ้นงานทันทีหากเปิดหน้าจอใหม่ระหว่างกำลังผลิตอยู่
+        syncSnapshot(cyclePhase, isPaused) {
+          resetDigitalTwin();
+          if (cyclePhase === "S1_ENTER") {
+            setWorkpieceByDistance(SENSOR_ZONES[1].anchorDist);
+            setSensorState(1, true);
+          } else if (cyclePhase === "S1_RUN") {
+            setWorkpieceByDistance(436);
+            if (!isPaused) setStationDrillState(1, true);
+          } else if (cyclePhase === "S2_RUN") {
+            setWorkpieceByDistance(766);
+            if (!isPaused) setStationDrillState(2, true);
+          } else if (cyclePhase === "DONE") {
+            setWorkpieceByDistance(TOTAL_TRACK_LENGTH);
+          }
+        },
+        onSensor1Enter() {
+          stopAutoFlow();
+          clearStepTimers();
+          [2, 3].forEach(s => setSensorState(s, false));
+          setStationDrillState(1, false);
+          setStationDrillState(2, false);
+          setWorkpieceByDistance(0);
+          glideToDistance(SENSOR_ZONES[1].anchorDist, 900, () => {
+            setSensorState(1, true);
+          });
+        },
+        onStation1Start() {
+          stopAutoFlow();
+          clearStepTimers();
+          [2, 3].forEach(s => setSensorState(s, false));
+          setStationDrillState(1, false);
+          setStationDrillState(2, false);
+          if (twinState.distance > SENSOR_ZONES[1].anchorDist + 25) {
+            setWorkpieceByDistance(0);
+          }
+          setSensorState(1, true);
+          scheduleStep(() => {
+            setSensorState(1, false);
+            // เคลื่อนที่ลงรางเอียงเข้าสู่ Station 1 อย่างช้าๆ (2.5 วินาที)
+            glideToDistance(436, 2500, () => {
+              setStationDrillState(1, true);
+            });
+          }, 450);
+        },
+        onSensor2Enter() {
+          stopAutoFlow();
+          clearStepTimers();
+          setStationDrillState(1, false);
+          setSensorState(1, false);
+          glideToDistance(SENSOR_ZONES[2].anchorDist, 1000, () => {
+            setSensorState(2, true);
+            scheduleStep(() => {
+              if (!twinState.isAutoRunning && twinState.sensors[2]) {
+                setSensorState(2, false);
+                // เคลื่อนที่ลงรางเอียงเข้าสู่ Station 2 อย่างช้าๆ (2.5 วินาที)
+                glideToDistance(766, 2500, () => {
+                  setStationDrillState(2, true);
+                });
+              }
+            }, 700);
+          });
+        },
+        onCycleDone() {
+          stopAutoFlow();
+          clearStepTimers();
+          setStationDrillState(2, false);
+          setSensorState(2, false);
+          glideToDistance(SENSOR_ZONES[3].anchorDist, 1300, () => {
+            setSensorState(3, true);
+            scheduleStep(() => {
+              setSensorState(3, false);
+              // ไหลออกจาก Sensor 3 ลงถาดชิ้นงานสำเร็จอย่างช้าๆ (1.5 วินาที)
+              glideToDistance(TOTAL_TRACK_LENGTH, 1500);
+            }, 800);
+          });
+        }
+      };
+
+      setWorkpieceByDistance(0);
+    })();
+  </script>
+
+  <script type="module" src="oee-calc.js"></script>
+  <script src="factory-ui.js" defer></script>
+  <script src="twin-v6.js" defer></script>
+</body>
+</html>
