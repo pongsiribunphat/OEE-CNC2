@@ -139,8 +139,33 @@ const statusEl = document.getElementById("firebaseStatus");
 let isFirebaseConnected = false;
 let resetSettingsReady = false;
 
+// V3: read-only view bridge. Publish only the fields needed by the 3D model.
+// No change to the Firebase schema, sensor events, OEE calculation or hardware commands.
+let twinMetrics = {};
+let twinMachineReceived = false;
+let twinOfflineAt = Date.now();
+function publishTwin3D(metrics) {
+  if (metrics) twinMetrics = { oeeTotal: metrics.oeeTotal };
+  const keys = Object.keys(state.parts);
+  const current = state.machine.cyclePhase === "DONE" ? (keys.at(-1) || "") :
+    ["S1_ENTER", "S1_RUN", "S2_RUN"].includes(state.machine.cyclePhase) ? `P${String(keys.length + 1).padStart(3, "0")}` : "";
+  const data = {
+    connected: isFirebaseConnected && twinMachineReceived,
+    receivedAt: isFirebaseConnected ? Date.now() : twinOfflineAt,
+    machine: { ...state.machine },
+    settings: { stdS1: state.settings.stdS1, stdS2: state.settings.stdS2, speedLossThreshold: state.settings.speedLossThreshold },
+    count: keys.length, partId: current, metrics: { ...twinMetrics }
+  };
+  window.OEE3TwinTelemetry = data;
+  window.dispatchEvent(new CustomEvent("oee3:twin-telemetry", { detail: data }));
+}
+
+
 onValue(ref(db, ".info/connected"), (snap) => {
+  const wasConnected = isFirebaseConnected;
   isFirebaseConnected = snap.val() === true;
+  if (wasConnected && !isFirebaseConnected) twinOfflineAt = Date.now();
+  publishTwin3D();
   if (!statusEl) return;
   if (isFirebaseConnected) {
     statusEl.textContent = "เชื่อมต่อสำเร็จ";
@@ -199,6 +224,7 @@ onValue(
   (snapshot) => {
     const m = snapshot.val();
     if (!m) return;
+    twinMachineReceived = true;
 
     const wasManualMinor = state.machine.manualStop && state.machine.status === "MINOR_STOP";
     state.machine = {
@@ -318,6 +344,8 @@ onValue(
     calculateAndRender();
   },
   (err) => {
+    twinMachineReceived = false;
+    publishTwin3D();
     console.error("Firebase Machine Error:", err);
   }
 );
@@ -932,6 +960,7 @@ function renderMinorTimer() {
 }
 
 function renderOeeValues(metrics) {
+  publishTwin3D(metrics);
   const { availability, perfS1, perfS2, perfTotal, qualityS1, qualityS2, qualityTotal, oeeS1, oeeS2, oeeTotal } = metrics;
   const values = { aS1: availability, aS2: availability, aTotal: availability,
     pS1: perfS1, pS2: perfS2, pTotal: perfTotal, qS1: qualityS1, qS2: qualityS2, qTotal: qualityTotal,

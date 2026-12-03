@@ -651,6 +651,7 @@
   <link rel="stylesheet" href="vision-qc.css" />
   <link rel="stylesheet" href="workspace-v8.css" />
   <link rel="stylesheet" href="workspace-v81.css" />
+  <link rel="stylesheet" href="twin3d.css" />
 </head>
 <body>
   <div class="factory-backdrop" aria-hidden="true"></div>
@@ -1120,7 +1121,7 @@
           <div class="dt-title-group">
             <span class="twin-eyebrow">PRODUCTION FLOOR / CELL 01</span>
             <h3 class="dt-title">Digital Twin <span class="twin-title-detail">/ CNC 2-Station</span></h3>
-            <p class="dt-subtitle">แสดงตำแหน่งชิ้นงานและสถานะเซ็นเซอร์ที่ซิงค์ผ่านระบบ</p>
+            <p class="dt-subtitle">โมเดลเครื่องเขียนปากกา 3D · สถานะและเวลาจากระบบจริง · เลือกดูภาพ 2D เดิมได้</p>
           </div>
 
           <!-- Badge แสดงสถานะเซนเซอร์ด้านบน -->
@@ -1140,6 +1141,8 @@
           </div>
         </div>
 
+        <div id="t3dRoot" class="t3d-root"></div>
+        <div id="legacyTwin">
         <!-- เวทีแสดงผล SVG กราฟิกเครื่องจักรและสายพาน -->
         <div class="twin-view-toolbar"><span><i></i> LIVE MODEL <small> · 3 sensors / 2 stations</small></span><button id="btnTwinZoom" type="button" aria-pressed="false" aria-controls="twinSceneScroll">ขยายภาพ +</button></div>
         <div class="dt-stage-viewport" id="twinSceneScroll">
@@ -1410,6 +1413,7 @@
             </div>
           </div>
         </div>
+        </div><!-- legacyTwin -->
       </section>
 
       <!-- =========================================================
@@ -2463,5 +2467,6 @@
   <script type="module" src="oee-calc.js"></script>
   <script src="factory-ui.js" defer></script>
   <script src="twin-v6.js" defer></script>
+  <script type="module" src="twin3d.js"></script>
 </body>
 </html>
