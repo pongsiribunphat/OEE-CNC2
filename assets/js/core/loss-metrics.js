@@ -88,7 +88,8 @@ export function calculateAvailability(machine, minorSeconds = 0) {
 // The normal ticker NEVER opens or accumulates a manual stop. Use a transaction
 // on the machine record so multiple dashboards cannot overwrite a stop command.
 export function machineTickPatch(machine, settings, now = Date.now()) {
-  if (!machine || !machine.hasStarted || machine.manualStop ||
+  if (!machine || !machine.hasStarted || machine.manualStop || machine.recoveryPending ||
+      (machine.recoveryUsb && now - Number(machine.recoveryHeartbeatTs || 0) > 8000) ||
       machine.status === "PAUSED" || machine.status === "MINOR_STOP" ||
       now - (Number(machine.lastTickTs) || 0) < 920) return null;
   const processing = machine.s1StartTs != null || machine.s2StartTs != null;
@@ -101,7 +102,11 @@ export function machineTickPatch(machine, settings, now = Date.now()) {
     setupSeconds: (Number(machine.setupSeconds) || 0) + Number(setup),
     breakdownSeconds: (Number(machine.breakdownSeconds) || 0) + Number(breakdown),
     setupCount: (Number(machine.setupCount) || 0) + Number(setup && machine.status !== status),
-    breakdownCount: (Number(machine.breakdownCount) || 0) + Number(breakdown && machine.status !== status)
+    breakdownCount: (Number(machine.breakdownCount) || 0) + Number(breakdown && machine.status !== status),
+    ...(machine.recoveryUsb && machine.recoveryPiece ? {
+      recoveryCycleSetupSec: (Number(machine.recoveryCycleSetupSec)||0)+Number(setup),
+      recoveryCycleBreakdownSec: (Number(machine.recoveryCycleBreakdownSec)||0)+Number(breakdown)
+    } : {})
   };
 }
 

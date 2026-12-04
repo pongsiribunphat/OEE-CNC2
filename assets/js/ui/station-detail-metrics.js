@@ -1,6 +1,6 @@
 /* Read-only station detail calculations. Main OEE calculations remain unchanged. */
-import {inspectionState, capability} from './analytics-v8.js';
-import {calculatePerformance} from './loss-metrics.js';
+import {inspectionState, capability} from '../core/analytics-v8.js';
+import {calculatePerformance} from '../core/loss-metrics.js';
 const num=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
 const nonneg=v=>{const n=num(v);return n!=null&&n>=0?n:null;};
 export function stationDetails(parts,settings,metrics,station){

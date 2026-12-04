@@ -1,6 +1,6 @@
-import { inspectionState } from "./analytics-v8.js";
-import { logEvent } from "./workspace-v8.js";
-import { db, ref, update } from './firebase-config.js';
+import { inspectionState } from "../core/analytics-v8.js";
+import { logEvent } from "../ui/workspace-v8.js";
+import { db, ref, runTransaction } from '../core/firebase-config.js';
 import { inspect } from './vision-engine.js?v=2.1';
 
 const $=id=>document.getElementById(id);
@@ -112,7 +112,7 @@ async function save(){
   const payload={qScoreS1:a,qScoreS2:b,qScore:(a+b)/2,noteS1:note1,noteS2:note2,note:`S1: ${a}% | S2: ${b}%${customNote?' ('+customNote+')':''}`,customNote,qImage:image,qImageUrl:same?p.qImageUrl||'':'',qUpdatedAt:now.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}),qInspectionId:`${Date.now()}_${Math.random().toString(36).slice(2,8)}`,qInspectionMethod:source};
   payload.qVision=currentResult?{version:'V2.1-independent-shapes-2',alignment:currentResult.manual?'manual_plate':'independent_auto',foundS1:currentResult.stations[0].found,foundS2:currentResult.stations[1].found,s1:auto[0],s2:auto[1],shapeS1:Number(currentResult.stations[0].shape.toFixed(4)),shapeS2:Number(currentResult.stations[1].shape.toFixed(4)),inkS1:Number(currentResult.stations[0].ink.toFixed(4)),inkS2:Number(currentResult.stations[1].ink.toFixed(4))}:same?p.qVision||null:null;
   saving=true;$('qcPieceSelect').disabled=true;$('btnSaveQC').textContent='กำลังบันทึก…';refreshSave();
-  try{await update(ref(db,`cnc_oee_project/parts/${id}`),payload);logEvent('qc',`บันทึก QC ${id}`,`ยืนยัน S1 ${a}% · S2 ${b}% · ${source==='manual'?'กรอกเอง':source==='vision_adjusted'?'ปรับคะแนน':'ยืนยันคะแนนจากภาพ'}`,'info',payload.qInspectionId,now.getTime());alert(`บันทึก ${id} สำเร็จ · S1 ${a}% | S2 ${b}%`);resetConfirm();}
+  try{const result=await runTransaction(ref(db,`cnc_oee_project/parts/${id}`),old=>old?.id===id&&Number(old.recoveryAttempt||0)===Number(p.recoveryAttempt||0)&&String(old.recoveryCycleKey||"")===String(p.recoveryCycleKey||"")?{...old,...payload}:undefined,{applyLocally:false});if(!result.committed)throw new Error("ชิ้นงานถูกกู้คืนหรือเปลี่ยนรอบแล้ว กรุณาเลือกชิ้นงานใหม่");logEvent('qc',`บันทึก QC ${id}`,`ยืนยัน S1 ${a}% · S2 ${b}% · ${source==='manual'?'กรอกเอง':source==='vision_adjusted'?'ปรับคะแนน':'ยืนยันคะแนนจากภาพ'}`,'info',payload.qInspectionId,now.getTime());alert(`บันทึก ${id} สำเร็จ · S1 ${a}% | S2 ${b}%`);resetConfirm();}
   catch(e){alert('บันทึกไม่สำเร็จ: '+e.message);}
   finally{saving=false;$('qcPieceSelect').disabled=false;$('btnSaveQC').textContent='ยืนยันผลและบันทึกค่า Q + รูปหลักฐาน';refreshSave();}
 }

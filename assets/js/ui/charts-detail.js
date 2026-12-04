@@ -1,5 +1,5 @@
-import { getPartScoreS1, getPartScoreS2, formatBadge } from "./qc.js";
-import { calculatePerformance } from "./loss-metrics.js";
+import { getPartScoreS1, getPartScoreS2, formatBadge } from "../qc/qc.js";
+import { calculatePerformance } from "../core/loss-metrics.js";
 import { stationDetails, filterStationRows } from "./station-detail-metrics.js";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sec=v=>v==null||!Number.isFinite(v)?"—":v.toFixed(2)+" วิ";

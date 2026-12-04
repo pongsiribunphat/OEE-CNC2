@@ -17,8 +17,8 @@
 html{scroll-behavior:smooth;scroll-padding-top:var(--nav-offset);overflow-x:clip}
 body{overflow-x:clip;isolation:isolate;min-height:100vh;accent-color:var(--primary)}
 .factory-backdrop,.factory-pointer{position:fixed;inset:0;pointer-events:none;z-index:-1}
-.factory-backdrop{background:linear-gradient(180deg,rgba(11,18,25,.76),#0b1219 94%),url('factory-hall.svg') center 16% / cover no-repeat;opacity:.65}
-[data-theme="light"] .factory-backdrop{background:linear-gradient(180deg,rgba(229,235,238,.85),#e5ebee 90%),url('factory-hall.svg') center 16% / cover no-repeat;opacity:.85}
+.factory-backdrop{background:linear-gradient(180deg,rgba(11,18,25,.76),#0b1219 94%),url('../img/factory-hall.svg') center 16% / cover no-repeat;opacity:.65}
+[data-theme="light"] .factory-backdrop{background:linear-gradient(180deg,rgba(229,235,238,.85),#e5ebee 90%),url('../img/factory-hall.svg') center 16% / cover no-repeat;opacity:.85}
 .factory-pointer{background:radial-gradient(ellipse 310px 240px at var(--pointer-x,50%) var(--pointer-y,18%),rgba(102,176,190,.10),transparent 100%);opacity:0;transition:opacity .35s}
 body.pointer-present .factory-pointer{opacity:1}
 [data-theme="light"] .factory-pointer{background:radial-gradient(ellipse 310px 240px at var(--pointer-x,50%) var(--pointer-y,18%),rgba(34,109,124,.11),transparent 100%)}
@@ -106,7 +106,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .page-heading{padding:17px 0 8px}.page-heading .section-title{font-size:clamp(1.22rem,2.4vw,1.75rem)}.section-subtitle{line-height:1.65}.table-wrap{border-radius:8px;overscroll-behavior-inline:contain;scrollbar-color:var(--border-glow) var(--bg-subtle);max-width:100%}
 .welcome-gate-backdrop{background:rgba(7,14,20,.72);backdrop-filter:blur(9px)}
 .welcome-gate-card{border-radius:20px!important;padding:24px;max-width:710px;box-shadow:0 24px 70px rgba(0,0,0,.28);border-color:var(--border-glow)}
-.welcome-factory-preview{height:112px;border-radius:11px;position:relative;background:linear-gradient(90deg,rgba(13,26,34,.2),rgba(13,26,34,.04)),url('factory-hall.svg') center 42%/cover;overflow:hidden;margin-bottom:20px;border:1px solid #56717b}
+.welcome-factory-preview{height:112px;border-radius:11px;position:relative;background:linear-gradient(90deg,rgba(13,26,34,.2),rgba(13,26,34,.04)),url('../img/factory-hall.svg') center 42%/cover;overflow:hidden;margin-bottom:20px;border:1px solid #56717b}
 .welcome-factory-preview span{position:absolute;bottom:9px;left:10px;font:500 .7rem var(--font-mono);color:#eff4ed;background:#172833bb;padding:5px 8px;border-radius:4px}
 .welcome-gate-badge{display:flex;justify-content:center;font-size:.67rem;margin-bottom:14px;letter-spacing:.09em}.welcome-gate-title{font-size:clamp(1.18rem,3vw,1.6rem)}
 .role-select-card{border-radius:11px;transition:transform .2s,background .2s,border-color .2s;gap:14px}.role-select-card:hover,.role-select-card.manager-card:hover{transform:translateY(-2px);border-color:var(--primary)}.role-card-icon{width:42px;height:42px;border-radius:10px;background:var(--bg-subtle);color:var(--primary);padding:5px;display:grid;place-items:center}.role-card-icon svg{width:100%;height:100%}.manager-card .role-card-icon{color:var(--amber)}.role-card-cta{border-radius:8px;min-height:44px}.cta-visitor{background:#256f78;box-shadow:none}.cta-manager{background:#d7ad72;box-shadow:none}

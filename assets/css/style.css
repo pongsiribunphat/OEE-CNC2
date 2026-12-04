@@ -1567,3 +1567,12 @@ body{font-size:15px} .container,.nav-container{max-width:1440px}
 @media(max-width:1050px){.oee-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.oee-card-featured{grid-column:1/-1}.machine-action-col{flex:1 1 100%;align-items:flex-start}.control-hint{text-align:left}}
 @media(max-width:680px){.oee-overview{grid-template-columns:1fr}.oee-card-featured{grid-column:auto}.production-meta{display:none}.section-kicker>span{display:none}.machine-bar{padding:14px}.loss-panel{padding:14px}.loss-secondary{padding-left:8px}.apq-row{gap:9px}.status-lamps{flex-wrap:wrap}.card-header{flex-wrap:wrap}.nav-tabs{order:3;width:100%}.machine-controls{width:100%}.machine-controls .btn{flex:1 1 auto}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* V3.2 Cycle Recovery: responsive, theme-aware, non-animated controls */
+.recovery-panel{margin-top:14px;padding:14px;border:1px solid var(--border,rgba(128,128,128,.35));border-radius:12px;background:var(--card-bg,transparent);display:grid;gap:10px;min-width:0;}
+.recovery-panel[hidden],.recovery-option[hidden],.recovery-actions button[hidden]{display:none!important;}
+.recovery-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;letter-spacing:.07em;font-size:.8rem;}
+.recovery-heading span{opacity:.7;font-size:.72rem;}.recovery-panel p{margin:0;line-height:1.6;font-size:.9rem;overflow-wrap:anywhere;}
+.recovery-option{display:grid;gap:6px;}.recovery-option select{width:100%;min-width:0;min-height:44px;padding:8px;border-radius:8px;border:1px solid var(--border,rgba(128,128,128,.35));background:var(--bg,transparent);color:inherit;font:inherit;}
+.recovery-actions{display:flex;gap:8px;flex-wrap:wrap;}.recovery-actions .btn{min-height:44px;white-space:normal;flex:1 1 150px;}
+@media(max-width:480px){.recovery-panel{padding:12px;}.recovery-option select{font-size:.85rem;}.recovery-actions .btn{flex-basis:100%;}}

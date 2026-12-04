@@ -126,7 +126,7 @@ export function svgPath(path){return path.segments.filter(s=>s.draw).map(s=>`M${
 const eventTime=m=>{const n=Number(String(m.twinEventId||'').split('_')[0]);return n>0?n:0;};
 export function deriveFrame(data={},now=Date.now()){
  const m=data.machine||{},s=data.settings||{},phase=m.cyclePhase||'IDLE',online=data.connected===true,demo=data.demo===true;
- const status=String(m.status||'PAUSED'),moving=(online||demo)&&status==='RUNNING'&&!m.manualStop&&!data.demoPaused;
+ const status=String(m.status||'PAUSED'),moving=(online||demo)&&status==='RUNNING'&&!m.manualStop&&!m.recoveryPending&&!data.demoPaused;
  const tNow=(online||demo)&& (moving||status==='MINOR_STOP')?now:finite(data.receivedAt,now),std=[Math.max(.1,finite(s.stdS1,10)||10),Math.max(.1,finite(s.stdS2,12)||12)],allow=Math.max(0,finite(s.speedLossThreshold,2));
  const elapsed=[1,2].map(n=>Math.max(0,(finite(m[`s${n}AccumulatedMs`])+(m[`s${n}StartTs`]!=null?Math.max(0,((status==='RUNNING'&&(online||demo))?tNow:finite(data.receivedAt,tNow))-finite(m[`s${n}StartTs`],tNow)):0))/1000));
  let progress=[0,0],actual=[null,null],active=-1,x=FEED_X,y=deckY(x)+.15,transfer=false,plateVisible=true,states=['WAITING','WAITING'],sensor=[false,false,false];
@@ -138,10 +138,11 @@ export function deriveFrame(data={},now=Date.now()){
   transfer=time<travel;const path=pathAt(PATHS[active],progress[active]);
   x=transfer?mix(active===0?4.6:STATIONS[0].x,st.x-path.pos[1],f):st.x-path.pos[1];y=deckY(x)+.15;
   sensor[active]=transfer&&time<travel*.42;
-  states[active]=!moving?(online||demo?(status==='MINOR_STOP'?'MINOR STOP':data.demoPaused?'DEMO PAUSED':status):'OFFLINE'):transfer?'TRANSFERRING':progress[active]>=1?'WAIT SENSOR':'DRAWING';
+  states[active]=m.recoveryPending?'WAIT CONFIRM':!moving?(online||demo?(status==='MINOR_STOP'?'MINOR STOP':data.demoPaused?'DEMO PAUSED':status):'OFFLINE'):transfer?'TRANSFERRING':progress[active]>=1?'WAIT SENSOR':'DRAWING';
  }
  if(phase==='DONE'){progress=[1,1];states=['COMPLETE','COMPLETE'];actual=[finite(m.recordedT1),finite(m.lastRecordedT2)];const t=eventTime(m);const f=t?ease(((moving?tNow:finite(data.receivedAt,tNow))-t)/1600):1;x=mix(STATIONS[1].x,EXIT_X,f);y=deckY(x)+.15;sensor[2]=f>.1&&f<.96;transfer=f<1;}
  const speed=actual.map((t,i)=>t==null?0:Math.max(0,Math.round((t-std[i])*100)/100)>allow?Math.max(0,t-std[i]):0);
+ if(m.recoveryMode==='ARMED'&&m.recoveryArmSensor){const i=m.recoveryArmSensor-1;if(i>=0&&i<2){sensor[i]=!!m.recoveryArmSeen;states[i]='WAIT S'+m.recoveryArmSensor;}}
  if(!online&&!demo){for(let i=0;i<2;i++)if(i===active)states[i]='OFFLINE';}
  const minor=finite(m.manualMinorSeconds)+(m.manualStop&&status==='MINOR_STOP'&&m.manualMinorStartedAt?Math.max(0,tNow-finite(m.manualMinorStartedAt))/1000:0);
  return {status,phase,online,demo,moving,progress,actual,active,x,y,transfer,plateVisible,states,sensor,speed,std,minor,metrics:data.metrics||{},count:finite(data.count),id:data.partId||'',demoPaused:data.demoPaused===true};

@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="factory-ui.css" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/css/factory-ui.css" />
   <style>
     /* =========================================================
        สไตล์เฉพาะส่วน DIGITAL TWIN (รองรับทั้งโหมดมืด & โหมดสว่าง)
@@ -647,11 +647,11 @@
       box-shadow: none;
     }
   </style>
-  <link rel="stylesheet" href="twin-v6.css" />
-  <link rel="stylesheet" href="vision-qc.css" />
-  <link rel="stylesheet" href="workspace-v8.css" />
-  <link rel="stylesheet" href="workspace-v81.css" />
-  <link rel="stylesheet" href="twin3d.css" />
+  <link rel="stylesheet" href="assets/css/twin-v6.css" />
+  <link rel="stylesheet" href="assets/css/vision-qc.css" />
+  <link rel="stylesheet" href="assets/css/workspace-v8.css" />
+  <link rel="stylesheet" href="assets/css/workspace-v81.css" />
+  <link rel="stylesheet" href="assets/css/twin3d.css" />
 </head>
 <body>
   <div class="factory-backdrop" aria-hidden="true"></div>
@@ -886,7 +886,7 @@
       <header class="factory-hero" id="factoryHero">
         <div class="factory-visual" aria-hidden="true">
           <div class="factory-parallax">
-            <img class="factory-art" src="factory-hall.svg" alt="" width="1200" height="440" fetchpriority="high" />
+            <img class="factory-art" src="assets/img/factory-hall.svg" alt="" width="1200" height="440" fetchpriority="high" />
             <svg class="factory-motion" viewBox="0 0 1200 440" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
               <defs>
                 <radialGradient id="steamCloud"><stop stop-color="#d6e5e9" stop-opacity=".58"/><stop offset=".48" stop-color="#c6dce2" stop-opacity=".30"/><stop offset="1" stop-color="#c6dce2" stop-opacity="0"/></radialGradient>
@@ -1081,13 +1081,29 @@
             </div>
           </div>
 
-<div class="v8-stop-reason"><label for="minorReason">สาเหตุ Minor Stop (เลือกก่อนกดหยุด)</label><select id="minorReason"><option value="ไม่ระบุ">ไม่ระบุ</option><option>ชิ้นงานติดขัด</option><option>เซ็นเซอร์ / สัญญาณ</option><option>จัดตำแหน่งชิ้นงาน</option><option>ทำความสะอาด</option><option>อื่น ๆ</option></select></div>
+<div class="v8-stop-reason"><label for="minorReason">สาเหตุ Minor Stop (เลือกก่อนกดหยุด)</label><select id="minorReason"><option value="ไม่ระบุ">ไม่ระบุ</option><option>ชิ้นงานติดขัด</option><option>ชิ้นงานกระเด็นออก / วางกลับ</option><option>เซ็นเซอร์ / สัญญาณ</option><option>จัดตำแหน่งชิ้นงาน</option><option>ทำความสะอาด</option><option>อื่น ๆ</option></select></div>
           <div class="machine-controls">
             <button id="btnStartMachine" class="btn btn-green">▶ เดินเครื่อง (Start)</button>
             <button id="btnStopMachine" class="btn btn-red" disabled>■ Minor Stop</button>
             <button id="btnPauseSystem" class="btn btn-amber" disabled>Ⅱ Pause ระบบ</button>
           </div>
-          <div class="control-hint">Minor Stop บันทึกความสูญเสีย · Pause ไม่นับเวลา</div>
+          <div class="control-hint">Minor Stop บันทึกความสูญเสีย · Pause ไม่นับเวลา · ปุ่มเว็บควบคุมการจับเวลา ไม่ได้ตัดไฟเครื่องจักร</div>
+          <div id="recoveryControls" class="recovery-panel" hidden>
+            <div class="recovery-heading"><strong>CYCLE RECOVERY</strong><span>V3.3</span></div>
+            <p id="recoveryStatus" role="status">พร้อมกู้คืนรอบการผลิต</p>
+            <div id="recoveryResumeOptions" class="recovery-option" hidden>
+              <label for="recoveryResumeMode">เมื่อกด Start</label>
+              <select id="recoveryResumeMode"><option value="sensor">วางชิ้นงานกลับ · รอเซ็นเซอร์เดิม</option><option value="continue">จับเวลาต่อทันที · ไม่ได้ย้ายชิ้นงาน</option></select>
+            </div>
+            <p id="rollbackHint" role="status" hidden></p>
+            <div class="recovery-actions">
+              <button type="button" id="btnRollbackLatest" class="btn btn-amber btn-sm" hidden>กู้คืนชิ้นงานล่าสุด · Station 2</button>
+              <button type="button" id="btnSimRecoveryResume" class="btn btn-green btn-sm" hidden>จำลองวางชิ้นงานกลับ</button>
+              <button type="button" id="btnDisarmRecovery" class="btn btn-amber btn-sm" hidden>ยกเลิกการรอเซ็นเซอร์</button>
+              <button type="button" id="btnConfirmOutput" class="btn btn-green btn-sm" hidden>ยืนยันชิ้นงานออกจริง</button>
+              <button type="button" id="btnReleaseRecoveryUsb" class="btn btn-blue btn-sm" hidden>ออกจากโหมด USB (PIN)</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1446,6 +1462,7 @@
           </button>
         </div>
 
+        <p id="simRecoveryHint" role="status" hidden style="margin:0 0 10px;color:var(--text,inherit);font-size:.9rem;line-height:1.5"></p>
         <div id="arduinoSerialLog" class="idle-monitor" style="width: 100%;">
           สถานะเซ็นเซอร์: กดปุ่ม '▶ เดินเครื่อง (Start)' ด้านบน แล้วกดปุ่มจำลอง Sensor 1 ➔ 2 ➔ 3 เพื่อทดสอบได้ทันทีครับ
         </div>
@@ -2464,9 +2481,9 @@
     })();
   </script>
 
-  <script type="module" src="oee-calc.js"></script>
-  <script src="factory-ui.js" defer></script>
-  <script src="twin-v6.js" defer></script>
-  <script type="module" src="twin3d.js"></script>
+  <script type="module" src="assets/js/core/oee-calc.js?v=3.3"></script>
+  <script src="assets/js/ui/factory-ui.js" defer></script>
+  <script src="assets/js/twin/twin-v6.js" defer></script>
+  <script type="module" src="assets/js/twin/twin3d.js"></script>
 </body>
 </html>
