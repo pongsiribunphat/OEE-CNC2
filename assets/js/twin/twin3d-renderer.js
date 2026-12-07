@@ -1,6 +1,6 @@
 /* Native 3D renderer: WebGL when available; perspective Canvas2D mesh fallback.
    No network/library download. Shared geometry and orbit camera. */
-import {add,sub,mul,dot,cross,norm,clamp,STATIONS,SENSORS,SENSOR_LAMP_Z,PATHS,pathAt,deckY} from './twin3d-model.js';
+import {add,sub,mul,dot,cross,norm,clamp,STATIONS,MECHANISMS,SENSORS,SENSOR_LAMP_Z,PATHS,pathAt,deckY} from './twin3d-model.js?v=3.6';
 const TAU=Math.PI*2;
 const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 export function transform(x=0,y=0,z=0,yaw=0,roll=0,sx=1,sy=1,sz=1){
@@ -40,25 +40,29 @@ function canvasRenderer(canvas){
  // Cache static projections for a stationary camera; dynamic pieces share the same depth ordering.
  let staticKey='',cached=[];
  function projectObject(o,basis,c,w,h,light,faces){const m=o.m||I,identity=!o.m,tint=o.tint||[1,1,1];for(const f of o.mesh.faces){const p0=identity?f.pts[0]:point(m,f.pts[0]),n=identity?f.n:direction(m,f.n);if(dot(n,sub(basis.eye,p0))<=.0001)continue;const p=[];let dep=0,valid=true;for(let j=0;j<f.pts.length;j++){const v=project(j===0?p0:identity?f.pts[j]:point(m,f.pts[j]),basis,c.fov,w,h);if(!v){valid=false;break;}dep+=v.depth;p.push(v);}if(!valid)continue;const color=shade(f.c.map((x,i)=>x*tint[i]),n,light).map(x=>Math.round(x*255));faces.push({p,dep:dep/p.length,fill:`rgb(${color.join(',')})`});}}
- return {kind:'Canvas 3D',render(objects,c,basis,w,h,light){ctx.clearRect(0,0,w,h);const key=[w,h,light,c.yaw,c.elev,c.dist,...c.target].join('|');if(key!==staticKey){cached=[];for(const o of objects)if(o.static)projectObject(o,basis,c,w,h,light,cached);staticKey=key;}
- const faces=cached.slice();for(const o of objects)if(!o.static)projectObject(o,basis,c,w,h,light,faces);faces.sort((a,b)=>b.dep-a.dep);ctx.lineJoin='round';ctx.lineWidth=.5;for(const f of faces){ctx.fillStyle=f.fill;ctx.strokeStyle=f.fill;ctx.beginPath();ctx.moveTo(f.p[0].x,f.p[0].y);for(let i=1;i<f.p.length;i++)ctx.lineTo(f.p[i].x,f.p[i].y);ctx.closePath();ctx.fill();ctx.stroke();}},dispose(){cached=[];}};
+ return {kind:'Canvas 3D',render(objects,c,basis,w,h,light){ctx.clearRect(0,0,w,h);const key=[w,h,light,c.yaw,c.elev,c.dist,...c.target].join('|');if(key!==staticKey){cached=[];for(const o of objects)if(o.static)projectObject(o,basis,c,w,h,light,cached);cached.sort((a,b)=>b.dep-a.dep);staticKey=key;}
+ const dynamic=[];for(const o of objects)if(!o.static)projectObject(o,basis,c,w,h,light,dynamic);dynamic.sort((a,b)=>b.dep-a.dep);const faces=[];let a=0,b=0;while(a<cached.length||b<dynamic.length){faces.push(b>=dynamic.length||(a<cached.length&&cached[a].dep>=dynamic[b].dep)?cached[a++]:dynamic[b++]);}ctx.lineJoin='round';ctx.lineWidth=.5;for(const f of faces){ctx.fillStyle=f.fill;ctx.strokeStyle=f.fill;ctx.beginPath();ctx.moveTo(f.p[0].x,f.p[0].y);for(let i=1;i<f.p.length;i++)ctx.lineTo(f.p[i].x,f.p[i].y);ctx.closePath();ctx.fill();ctx.stroke();}},dispose(){cached=[];}};
 }
 export function createRenderer(canvas,{forceCanvas=false}={}){if(!forceCanvas){try{const r=glRenderer(canvas);if(r)return {renderer:r,canvas};}catch(e){console.warn('3D WebGL fallback',e);const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;}}return {renderer:canvasRenderer(canvas),canvas};}
 function lineObject(mesh,a,b,board){const dx=b[1]-a[1],dz=b[0]-a[0],l=Math.hypot(dx,dz);if(l<.0001)return null;const pos=point(board,[(a[1]+b[1])/2,.056,(a[0]+b[0])/2]);const yaw=Math.atan2(-dz,dx);return {mesh,m:transform(...pos,yaw,Math.atan2(board[1],board[0]),l+.016,.006,.046)};}
+// Stationary deck and workpiece during drawing. Marker moves in both scene axes.
+const staticScenes=new WeakMap();
 export function sceneObjects(model,frame,light){
- const objs=[{mesh:model.floor,static:true,tint:light?[1.8,1.65,1.5]:[1,1,1]},{mesh:model.grid,static:true,tint:light?[1.42,1.37,1.28]:[.73,.85,.86]},{mesh:model.body,static:true}];
- let roll=frame.transfer||frame.phase==='IDLE'||frame.phase==='S1_ENTER'?Math.atan2(deckY(frame.x+.05)-deckY(frame.x-.05),.1):0;
- const px=frame.x,py=frame.y;const board=transform(px,py,0,0,roll);
+ let cache=staticScenes.get(model);if(!cache){cache=[null,null];staticScenes.set(model,cache);}const k=light?1:0;
+ if(!cache[k])cache[k]=[{mesh:model.floor,static:true,tint:light?[1.8,1.65,1.5]:[1,1,1]},{mesh:model.grid,static:true,tint:light?[1.42,1.37,1.28]:[.73,.85,.86]},{mesh:model.body,static:true}];
+ const objs=cache[k].slice();
+ const roll=frame.transfer||frame.phase==='IDLE'||frame.phase==='S1_ENTER'?Math.atan2(deckY(frame.x+.05)-deckY(frame.x-.05),.1):0;
+ const px=frame.x,py=frame.y,board=transform(px,py,0,0,roll),paths=PATHS.map((p,i)=>pathAt(p,frame.progress[i]));
  for(let i=0;i<2;i++){
-  const st=STATIONS[i],path=pathAt(PATHS[i],frame.progress[i]),isActive=frame.active===i&&!frame.transfer,uz=isActive?path.pos[0]:.10;
-  const tableX=isActive?px:st.x;objs.push({mesh:model.table[i],m:transform(tableX,st.y,0)});
+  const st=STATIONS[i],mech=MECHANISMS[i],pose=frame.mechanisms[i],path=paths[i],isActive=frame.active===i&&!frame.transfer,uz=isActive?path.pos[0]:.10;
+  const penX=isActive?mech.seat+path.pos[1]:st.x;
   objs.push({mesh:model.carriages[i],m:transform(st.x,st.y,uz)});
-  // Vertical lift follows the pen-up segments; pausing freezes the current pose.
   const lower=isActive&&path.down&&frame.progress[i]<1;
-  const tipY=lower?py+.032:st.y+.47;
-  objs.push({mesh:model.pens[i],m:transform(st.x,tipY,uz)});
+  objs.push({mesh:model.pens[i],m:transform(penX,lower?py+.032:st.y+.47,uz)});
+  objs.push({mesh:model.pushers[i],m:transform(pose.push,mech.y-.16*(1-pose.lift),0)});
+  objs.push({mesh:model.stoppers[i],m:transform(mech.stop,mech.y-.22*(1-pose.stop),0)});
  }
- if(frame.plateVisible){objs.push({mesh:model.plate,m:board});for(let i=0;i<2;i++){for(const ink of pathAt(PATHS[i],frame.progress[i]).ink){const o=lineObject(i===0?model.ink:model.redInk,ink.a,ink.b,board);if(o)objs.push(o);}}}
+ if(frame.plateVisible){objs.push({mesh:model.plate,m:board});for(let i=0;i<2;i++)for(const ink of paths[i].ink){const o=lineObject(i===0?model.ink:model.redInk,ink.a,ink.b,board);if(o)objs.push(o);}}
  for(let i=0;i<3;i++)if(frame.sensor[i]){const s=SENSORS[i];objs.push({mesh:model.lamps[i],m:transform(s.x,s.y+.19,SENSOR_LAMP_Z)});}
  return objs;
 }

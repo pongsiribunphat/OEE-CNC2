@@ -1,5 +1,5 @@
-import { rollbackCandidate, rollbackRoot, completionRoot } from "./cycle-rollback.js?v=3.3";
-import { parseBoardSnapshot, parseBoardDone, boardPatch, activeSensor, nextPieceNumber, partKey, recoveryStale, RECOVERY_HEARTBEAT_MS } from "./cycle-recovery.js?v=3.3";
+import { rollbackCandidate, rollbackRoot, completionRoot, stationChoices, resumeStationRoot } from "./cycle-rollback.js?v=3.4";
+import { parseBoardSnapshot, parseBoardDone, boardPatch, activeSensor, nextPieceNumber, partKey, recoveryStale, RECOVERY_HEARTBEAT_MS } from "./cycle-recovery.js?v=3.4";
 import { createResetGuard } from "../ui/reset-guard.js";
 import { initWorkspace, renderWorkspace, logEvent } from "../ui/workspace-v8.js";
 import { inspectionState } from "./analytics-v8.js";
@@ -90,7 +90,7 @@ let cycleBreakdownSec = 0;
 
 let serialPort = null;
 let serialWriter = null;
-// V3.3: exactly one USB-connected Manager tab sends physical sensor-timer commands.
+// V3.4: exactly one USB-connected Manager tab sends physical sensor-timer commands.
 const recoveryOwner = `usb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 let boardClaimed = false, boardConnecting = false, boardInfo = null, boardPortReader = null, boardPortWriter = null, boardPersistedMachine = null;
 const queuedBoardDone=new Set();
@@ -346,6 +346,7 @@ onValue(
           window.DigitalTwinCNC.syncSnapshot(phase, isPaused||state.machine.recoveryPending);
         }
       } else if ((wasManualMinor !== isManualMinor || wasRecoveryPending !== state.machine.recoveryPending || (!wasRestored && !!state.machine.recoveryRestoredId)) && typeof window.DigitalTwinCNC.syncSnapshot === "function") {
+        lastHandledTwinEventId = state.machine.twinEventId;
         window.DigitalTwinCNC.syncSnapshot(phase, isPaused||state.machine.recoveryPending);
       } else if (
         state.machine.twinEventId &&
@@ -453,7 +454,7 @@ setInterval(() => {
     if(state.machine.cyclePhase==="S2_RUN")setText("liveTimerS2",`${(state.machine.s2AccumulatedMs/1000).toFixed(2)} วินาที`);
   }
   renderLiveSpeedLoss();
-  if (state.machine.recoveryUsb || boardConnecting || state.machine.recoverySimArm) renderRecoveryControls();
+  if (state.machine.recoveryUsb || boardConnecting) renderRecoveryControls();
   if (recoveryStale(state.machine)) publishTwin3D();
   if (manualMinor) renderMinorTimer();
   tickCounter++;
@@ -523,36 +524,52 @@ async function writeMachineCommand(makePatch) {
 const btnStartMachine = document.getElementById("btnStartMachine");
 const btnStopMachine = document.getElementById("btnStopMachine");
 const btnPauseSystem = document.getElementById("btnPauseSystem");
-// Choose re-entry only for a cycle in progress. Normal stops can use immediate resume.
-function recoveryChoice() {return document.getElementById("recoveryResumeMode")?.value || "sensor";}
+// One choice: resume a selected station immediately on Start. No sensor arming.
+let recoveryChoiceContext="";
+function recoveryRootView(){return {machine:state.machine,parts:state.parts};}
+function recoveryChoice(){const el=document.getElementById("recoveryResumeMode");return el&&el.value!==""?Number(el.value):null;}
 btnStartMachine?.addEventListener("click", async () => {
-  const wasMinor = state.machine.manualStop && state.machine.status === "MINOR_STOP";
-  if (usbLocked()) {
-    if (!canUsbCommand()) return;
-    if(boardInfo&&boardLastRevision!==boardInfo.revision){alert("รอซิงค์สถานะบอร์ดกับ Firebase ก่อน Start");return;}
-    const sensor = activeSensor(boardInfo?.phase);
-    const arm = sensor && (state.machine.recoveryRestoredId || recoveryChoice()==="sensor" || boardInfo?.phase==="IN_S1");
-    if (wasMinor) await recoveryAction(arm ? "ARM" : "CONTINUE", arm ? sensor : undefined);
-    else await recoveryAction("START");
+  const m=state.machine,wasMinor=m.manualStop&&m.status==="MINOR_STOP";
+  if(machineCommandPending)return;
+  if(wasMinor){
+    const choices=stationChoices(recoveryRootView(),usbLocked());
+    const station=choices.length===1?choices[0]:recoveryChoice();
+    if(!choices.includes(station)){alert("กรุณาเลือก Station ที่ต้องการจับเวลาต่อ");return;}
+    if(usbLocked()){
+      if(!canUsbCommand())return;
+      if(!boardInfo||boardLastRevision!==boardInfo.revision){alert("รอซิงค์สถานะบอร์ดกับ Firebase ก่อน Start");return;}
+      const candidate=rollbackCandidate(recoveryRootView(),true);
+      machineCommandPending=true;calculateAndRender();
+      try{
+        if(station&&m.cyclePhase==="DONE"){
+          if(!candidate)throw new Error("ไม่พบชิ้นงานล่าสุดที่กู้คืนได้");
+          // Board first stays stopped; only resume after archive is committed.
+          await boardCommand("RECOVER",`${Number(candidate.id.slice(1))},${station}`);await boardQueue;
+          if(!boardInfo||boardLastRevision!==boardInfo.revision||boardPersistedMachine?.recoveryRestoredId!==candidate.id)throw new Error("กู้คืนยังไม่ซิงค์ · บอร์ดยังคงหยุดอยู่ กรุณาตรวจสอบก่อน Start อีกครั้ง");
+        }
+        await boardCommand("CONTINUE",station);await boardQueue;
+        if(!boardInfo||boardLastRevision!==boardInfo.revision)throw new Error("บอร์ดตอบรับแล้ว แต่ Firebase ยังไม่ยืนยันสถานะ กรุณารอซิงค์");
+      }catch(err){alert(err.message);}finally{machineCommandPending=false;calculateAndRender();}
+      return;
+    }
+    if(!isFirebaseConnected)return;
+    const now=Date.now(),eventId=makeTwinEventId(),key=m.recoveryCycleKey||"",id=m.recoveryLastCompletedId||"";
+    machineCommandPending=true;calculateAndRender();
+    try{
+      const result=await ledgerTransaction(root=>resumeStationRoot(root,station,now,eventId,key,id));
+      if(!result.committed)throw new Error("สถานะรอบเปลี่ยนแล้ว หรือไม่พบชิ้นงานที่กู้คืนได้");
+      if(station&&m.cyclePhase==="DONE"){cycleRunSec=cycleSetupSec=cycleBreakdownSec=0;currentCycleInterrupted=false;}
+      logEvent("machine","สิ้นสุด Minor Stop / Start",`หยุด ${activeMinorStopSeconds(m,now).toFixed(2)} วิ · ${station?`จับเวลา Station ${station} ต่อทันที`:"รอชิ้นงานถัดไป"}`,"info",eventId,now);
+      setText("arduinoSerialLog",station?`จับเวลา Station ${station} ต่อทันที · ไม่ต้องกด Sensor ซ้ำ`:"เริ่มเดินเครื่อง · รอ Sensor 1");
+      scheduleAutoSyncToSheet();
+    }catch(err){alert(err.message);}finally{machineCommandPending=false;calculateAndRender();}
     return;
   }
-  const choice = recoveryChoice();
-  if (wasMinor && (choice === "sensor" || state.machine.recoveryRestoredId) && activeSensor(state.machine.cyclePhase)) {
-    const armed = await writeMachineCommand(m => {
-      const sensor = activeSensor(m.cyclePhase);
-      return m.manualStop && sensor ? {recoverySimArm:sensor} : null;
-    });
-    if (armed) setText("arduinoSerialLog", `โหมดจำลอง · กด Sensor ${activeSensor(state.machine.cyclePhase)} อีกครั้งเพื่อจับเวลาชิ้นงานเดิมต่อ`);
-    return;
-  }
-  if (await writeMachineCommand((m,now)=>{const patch=resumePatch(m,now);return patch?{...patch,manualMinorReason:"",recoverySimArm:0}:null;})) {
-    if (!wasMinor) sendToArduino(`N,${Object.keys(state.parts).length + 1}`);
-    else scheduleAutoSyncToSheet();
-  }
+  if(usbLocked()){if(canUsbCommand())await recoveryAction("START");return;}
+  if(await writeMachineCommand((m,now)=>{const patch=resumePatch(m,now);return patch?{...patch,manualMinorReason:"",recoverySimArm:0}:null;}))sendToArduino(`N,${Object.keys(state.parts).length+1}`);
 });
 btnStopMachine?.addEventListener("click", async () => {
   const reason=document.getElementById("minorReason")?.value || "ไม่ระบุ";
-  const choice=document.getElementById("recoveryResumeMode");if(choice)choice.value="sensor";
   if (usbLocked()) {if(canUsbCommand()){pendingMinorReason=reason;await recoveryAction("MINOR");}return;}
   await writeMachineCommand((m,now)=>{const patch=minorStopPatch(m,now);return patch?{...patch,manualMinorReason:reason,recoverySimArm:0}:null;});
 });
@@ -568,21 +585,6 @@ btnPauseSystem?.addEventListener("click", async () => {
     };
   });
 });
-async function resumeSimSensor(sensor){
-  if(usbLocked()||!state.machine.manualStop||state.machine.recoverySimArm!==sensor)return false;
-  if(await writeMachineCommand((m,now)=>{
-    if(!m.manualStop || Number(m.recoverySimArm)!==sensor || activeSensor(m.cyclePhase)!==sensor)return null;
-    const patch=resumePatch(m,now);
-    if(!patch)return null;
-    // The S1-enter phase has not started a timer yet.
-    if(m.cyclePhase==="S1_ENTER")Object.assign(patch,{cyclePhase:"S1_RUN",expectedSensor:2,s1StartTs:now,manualMinorCycleSec:patch.manualMinorCycleSec+activeMinorStopSeconds(m,now),minorAffectedS1:true,twinEvent:"S1_START",twinEventId:makeTwinEventId()});
-    return {...patch,recoverySimArm:0,manualMinorReason:""};
-  })){
-    scheduleAutoSyncToSheet();setText("arduinoSerialLog",`จำลองวางชิ้นงานเดิมที่ Sensor ${sensor} · จับเวลาต่อจากค่าเดิม`);return true;
-  }
-  return false;
-}
-
 // =========================================================
 // 4. ฟังก์ชันทำงานอัตโนมัติเมื่อรับสัญญาณ Sensor 1 -> 2 -> 3
 // =========================================================
@@ -604,14 +606,6 @@ function updateSimulatorButtons() {
   if (usbLocked()) {
     btnS1.disabled=btnS2.disabled=btnS3.disabled=true;
     if(btnResetCyc)btnResetCyc.disabled=!canUsbCommand()||machineCommandPending||state.machine.manualStop||state.machine.recoveryPending||!activeSensor(state.machine.cyclePhase);
-    return;
-  }
-  if(state.machine.recoverySimArm && state.machine.manualStop&&!machineCommandPending){
-    const sensor=state.machine.recoverySimArm;
-    btnS1.disabled=sensor!==1;btnS2.disabled=sensor!==2;btnS3.disabled=true;
-    const target=sensor===1?btnS1:sensor===2?btnS2:null;
-    if(target){target.textContent=`↻ Sensor ${sensor} · วางชิ้นงานกลับ / จับเวลาต่อ`;target.classList.add("sim-step-ready");}
-    if(btnResetCyc)btnResetCyc.disabled=true;
     return;
   }
   if (isPausedOrStopped) {
@@ -682,7 +676,7 @@ async function triggerSensor3(exactT1=null,exactT2=null) {
     const m=result.snapshot.val().machine,id=m.recoveryLastCompletedId;
     cycleRunSec=cycleSetupSec=cycleBreakdownSec=0;currentCycleInterrupted=false;
     logEvent("production",`ผลิต ${id} สำเร็จ`,`Station 2 ${m.lastRecordedT2.toFixed(2)} วิ · บันทึกทันที`,"info",evtId,now);
-    setText("arduinoSerialLog",`บันทึก ${id} สำเร็จ · หาก S3 ตรวจผิด ให้กด Minor Stop แล้วกู้คืนชิ้นล่าสุด`);
+    setText("arduinoSerialLog",`บันทึก ${id} สำเร็จ · หาก S3 ตรวจผิด ให้กด Minor Stop แล้วเลือก Station ที่ต้องการจับเวลาต่อ`);
     scheduleAutoSyncToSheet();return true;
   }catch(err){alert("บันทึกไม่สำเร็จ: "+err.message);return false;}
   finally{machineCommandPending=false;calculateAndRender();}
@@ -721,7 +715,6 @@ const btnSimResetCycle = document.getElementById("btnSimResetCycle");
 if (btnSimSensor1) {
   btnSimSensor1.addEventListener("click", async () => {
     if(usbLocked())return;
-    if(state.machine.manualStop && state.machine.recoverySimArm){await resumeSimSensor(1);return;}
     if (state.machine.status === "PAUSED" || state.machine.manualStop || machineCommandPending) return;
     await triggerSensor1();
     setText("arduinoSerialLog", "🧪 [โหมดจำลอง] กด Sensor 1 ➔ เริ่มจับเวลา Station 1... (กด Sensor 2 เมื่อพร้อมส่งต่อ)");
@@ -731,7 +724,6 @@ if (btnSimSensor1) {
 if (btnSimSensor2) {
   btnSimSensor2.addEventListener("click", async () => {
     if(usbLocked())return;
-    if(state.machine.manualStop && state.machine.recoverySimArm){await resumeSimSensor(2);return;}
     if (state.machine.status === "PAUSED" || state.machine.manualStop || machineCommandPending) return;
     await triggerSensor2();
     setText("arduinoSerialLog", `🧪 [โหมดจำลอง] กด Sensor 2 ➔ จบ S1 (${recordedT1.toFixed(2)} วิ) และเริ่มจับเวลา Station 2...`);
@@ -741,7 +733,6 @@ if (btnSimSensor2) {
 if (btnSimSensor3) {
   btnSimSensor3.addEventListener("click", async () => {
     if(usbLocked())return;
-    if(state.machine.manualStop && state.machine.recoverySimArm){await resumeSimSensor(3);return;}
     if (state.machine.status === "PAUSED" || state.machine.manualStop || machineCommandPending) return;
     setText("arduinoSerialLog", "🧪 [โหมดจำลอง] กด Sensor 3 ➔ จบงาน · กำลังบันทึกชิ้นงาน");
     await triggerSensor3();
@@ -916,12 +907,11 @@ function renderMinorTimer() {
   setText("displayMinorStopCount", state.machine.manualMinorCount);
   setText("minorCurrentTime", activeMinorStopSeconds(state.machine, now).toFixed(2));
   const tracked = active && Number(state.machine.manualMinorStartedAt) > 0;
-  const armed = state.machine.recoveryMode==="ARMED" ? state.machine.recoveryArmSensor : state.machine.recoverySimArm;
-  const waitText = armed ? `รอชิ้นงานผ่าน Sensor ${armed} • ยังนับ Minor Stop` : "กำลังจับเวลา • กด Start เพื่อเดินเครื่องต่อ";
+  const waitText = "กำลังจับเวลา • เลือก Station แล้วกด Start เพื่อจับเวลาต่อ";
   setText("minorStopSummary", tracked ? waitText : active ? "การหยุดจากรุ่นเดิม • กด Start ก่อนเริ่มนับใหม่" : "นับจากปุ่ม Minor Stop เท่านั้น • รวมใน Performance");
   setText("minorLiveState", tracked ? "กำลังนับเวลา" : active ? "สถานะเดิม" : "พร้อมบันทึก");
   document.getElementById("minorLossPanel")?.classList.toggle("is-timing", tracked);
-  if (active) setText("idleMonitorText", tracked ? `Minor Stop: ${activeMinorStopSeconds(state.machine, now).toFixed(2)} วิ | ${armed ? `รอ Sensor ${armed}` : "กด Start เพื่อผลิตต่อ"}` : "กด Start เพื่อออกจากสถานะหยุดของรุ่นเดิม");
+  if (active) setText("idleMonitorText", tracked ? `Minor Stop: ${activeMinorStopSeconds(state.machine, now).toFixed(2)} วิ | เลือก Station แล้วกด Start เพื่อผลิตต่อ` : "กด Start เพื่อออกจากสถานะหยุดของรุ่นเดิม");
 }
 
 function renderOeeValues(metrics) {
@@ -1269,74 +1259,51 @@ function handleArduinoSignal(rawText) {
   else if (upper === "3" || upper === "S3") { expectedSensor = 3; triggerSensor3(); }
 }
 
-// V3.3 direct Web Serial: acknowledged commands + snapshots. Other tabs only observe.
+// V3.4 direct Web Serial: acknowledged commands + snapshots. Other tabs only observe.
 function renderRecoveryControls(){
-  const m=state.machine, locked=usbLocked(), ready=canUsbCommand(), stale=recoveryStale(m);
-  const armed=m.recoveryMode==="ARMED"?m.recoveryArmSensor:m.recoverySimArm;
-  const panel=document.getElementById("recoveryControls"), options=document.getElementById("recoveryResumeOptions");
-  const candidate=rollbackCandidate({machine:m,parts:state.parts},locked);
-  const rb=document.getElementById("btnRollbackLatest");
-  if(rb){rb.hidden=!candidate;rb.disabled=machineCommandPending||!isFirebaseConnected||locked&&!ready; if(candidate)rb.textContent=`↶ กู้คืน ${candidate.id} · Station 2 (${Number(candidate.t2).toFixed(2)} วิ)`;}
-  const rollbackHint=document.getElementById("rollbackHint");if(rollbackHint){rollbackHint.hidden=!candidate; if(candidate)rollbackHint.textContent=`หากชิ้นงานกระเด็นผ่าน S3 ให้กดกู้คืนก่อน Start · ถอนยอดผลิตชั่วคราวและใช้เลขเดิม${candidate.qUpdatedAt?" · มี QC เดิม ควรตรวจซ้ำหลังผลิตต่อ":""}`;}
-  const choice=document.getElementById("recoveryResumeMode");if(choice){choice.disabled=!!m.recoveryRestoredId;if(m.recoveryRestoredId)choice.value="sensor";}
+  const m=state.machine,locked=usbLocked(),ready=canUsbCommand(),stale=recoveryStale(m);
+  const panel=document.getElementById("recoveryControls"),options=document.getElementById("recoveryResumeOptions");
+  const candidate=rollbackCandidate(recoveryRootView(),locked),choices=stationChoices(recoveryRootView(),locked);
+  const choice=document.getElementById("recoveryResumeMode");
+  const context=[m.manualMinorStartedAt||0,m.cyclePhase,choices.join(','),candidate?.id||''].join('|');
+  if(choice&&context!==recoveryChoiceContext){
+    recoveryChoiceContext=context;
+    // For a completed piece, explicitly choose a station or the next piece.
+    choice.replaceChildren();
+    if(candidate){const opt=document.createElement('option');opt.value='';opt.textContent='เลือก Station / เริ่มชิ้นถัดไป';opt.disabled=true;choice.append(opt);}
+    for(const station of choices){const opt=document.createElement('option');opt.value=String(station);opt.textContent=station?`Station ${station}`:'เริ่มชิ้นงานถัดไป (ไม่กู้คืน)';choice.append(opt);}
+    choice.value=candidate?'':String(activeSensor(m.cyclePhase)||choices[0]||0);
+  }
+  if(choice)choice.disabled=machineCommandPending||locked&&!ready;
   if(panel)panel.hidden=!(locked||m.manualStop);
-  if(options)options.hidden=!m.manualStop||!!armed||locked&&!ready||!activeSensor(m.cyclePhase);
-  const simResume=document.getElementById("btnSimRecoveryResume");
-  if(simResume){simResume.hidden=locked||!m.manualStop||!m.recoverySimArm;simResume.disabled=machineCommandPending||!isFirebaseConnected;simResume.textContent=`↻ จำลอง Sensor ${m.recoverySimArm} · วางชิ้นงานกลับ`;}
-  const simHint=document.getElementById("simRecoveryHint");
-  if(simHint){simHint.hidden=locked||!m.manualStop;simHint.textContent=m.recoverySimArm?`กด Sensor ${m.recoverySimArm} ที่เปิดอยู่เพื่อจับเวลาต่อทันที (จำลองชิ้นงานกลับ)` : activeSensor(m.cyclePhase)?"กด Start ด้านบนก่อน จากนั้นกดเซ็นเซอร์ของสถานีเดิมอีกครั้ง":"รอบก่อนจบแล้ว / ยังไม่มีชิ้นงาน · กด Start เพื่อเริ่มรอบใหม่";}
-  const cancel=document.getElementById("btnDisarmRecovery");if(cancel){cancel.hidden=!armed;cancel.disabled=machineCommandPending||locked&&!ready;}
-  const confirmBtn=document.getElementById("btnConfirmOutput");if(confirmBtn){confirmBtn.hidden=!m.recoveryPending||m.recoveryWaitAck;confirmBtn.disabled=!ready||machineCommandPending;}
+  if(options)options.hidden=!m.manualStop||locked&&!ready||!choices.some(s=>s>0);
+  const rollbackHint=document.getElementById("rollbackHint");if(rollbackHint){rollbackHint.hidden=!candidate;if(candidate)rollbackHint.textContent=`ชิ้นงานล่าสุด ${candidate.id} · S1 ${Number(candidate.t1).toFixed(2)} วิ / S2 ${Number(candidate.t2).toFixed(2)} วิ · เลือก Station เพื่อกู้คืนเลขเดิมเมื่อกด Start${candidate.qUpdatedAt?' · ควรตรวจ QC ซ้ำ':''}`;}
+  const simHint=document.getElementById("simRecoveryHint");if(simHint){simHint.hidden=locked||!m.manualStop;simHint.textContent="เลือก Station แล้วกด Start เพื่อจับเวลาต่อทันที ไม่ต้องกด Sensor ซ้ำ";}
   const detach=document.getElementById("btnReleaseRecoveryUsb");if(detach){detach.hidden=!m.recoveryUsb;detach.disabled=machineCommandPending||(!usbOwner()&&!stale)||(!window.OEE_UI?.isManager);}
   if(locked){
     if(!ready||machineCommandPending){[btnStartMachine,btnStopMachine,btnPauseSystem].forEach(b=>{if(b)b.disabled=true;});}
-    else {
-      btnStartMachine.disabled=!!armed||m.recoveryPending||(!m.manualStop&&m.status!=="PAUSED");
-      btnStopMachine.disabled=m.manualStop||m.status==="PAUSED";
-      btnPauseSystem.disabled=m.manualStop||m.status==="PAUSED"||m.recoveryPending;
-    }
-  }else if(armed){btnStartMachine.disabled=true;}
-  if(armed){setText("btnStartMachine",`รอ Sensor ${armed} ...`);setText("machineStateText",`สถานะ: MINOR STOP · รอชิ้นงานเดิมผ่าน Sensor ${armed}`);}
-  else if(m.recoveryPending){setText("machineStateText",m.recoveryWaitAck?"รอบเสร็จ · รอบันทึกฐานข้อมูล":"ตรวจพบ S3 · กำลังส่งข้อมูล");}
-  else if(stale){setText("machineStateText","สัญญาณ USB ขาด / ข้อมูลไม่สด · ตรวจสอบที่เครื่องจริง");}
+    else{btnStartMachine.disabled=m.recoveryPending||(!m.manualStop&&m.status!=="PAUSED");btnStopMachine.disabled=m.manualStop||m.status==="PAUSED";btnPauseSystem.disabled=m.manualStop||m.status==="PAUSED"||m.recoveryPending;}
+  }
+  if(m.manualStop&&(!choices.length||candidate&&recoveryChoice()===null))btnStartMachine.disabled=true;
+  if(m.recoveryPending)setText("machineStateText",m.recoveryWaitAck?"รอบเสร็จ · รอบันทึกฐานข้อมูล":"ตรวจพบ S3 · กำลังส่งข้อมูล");
+  else if(stale)setText("machineStateText","สัญญาณ USB ขาด / ข้อมูลไม่สด · ตรวจสอบที่เครื่องจริง");
   let text="กด Minor Stop เพื่อพักเวลาของชิ้นงานเดิม";
-  if(boardConnecting)text="กำลังเชื่อมต่อและตรวจเวอร์ชันเฟิร์มแวร์ V3.3...";
-  else if(stale)text="สัญญาณบอร์ดขาด · หยุดเครื่องจริงอย่างปลอดภัย ตรวจสอบ USB แล้วเชื่อมต่อใหม่ ไม่สรุปชิ้นงานจากข้อมูลค้าง";
+  if(boardConnecting)text="กำลังเชื่อมต่อและตรวจเวอร์ชันเฟิร์มแวร์ V3.4...";
+  else if(stale)text="สัญญาณบอร์ดขาด · หยุดเครื่องจริงอย่างปลอดภัย ตรวจสอบ USB แล้วเชื่อมต่อใหม่";
   else if(locked&&!ready)text="โหมดเครื่องจริง · ควบคุมการจับเวลาจากคอมที่ต่อ USB เท่านั้น";
-  else if(m.recoveryWaitAck)text="บอร์ดกำลังบันทึก · กด Minor Stop ได้ทันที หากกระเด็นออกให้กู้คืนเมื่อบันทึกสำเร็จ";
-  else if(m.recoveryPending)text="ตรวจพบ Sensor 3 · กำลังบันทึกชิ้นงาน";
-  else if(armed)text=locked?`รอ Sensor ${armed} ตรวจพบชิ้นงานเดิม · จับเวลาต่อเมื่อพบชิ้นงาน ไม่ต้องรอปล่อยผ่าน`:`โหมดจำลอง · กด Sensor ${armed} ในแถบจำลอง หรือปุ่มด้านล่าง เพื่อจับเวลาต่อทันที`;
-  else if(candidate)text="ชิ้นงานล่าสุดจบจาก S3 แล้ว · หากกระเด็นออกให้กดกู้คืนด้านล่างก่อน Start";
-  else if(m.recoveryRestoredId&&m.manualStop)text="กู้คืนชิ้นงานเดิมแล้ว · กด Start แล้วเลื่อนชิ้นงานผ่าน Sensor 2";
-  else if(m.manualStop&&!activeSensor(m.cyclePhase))text="ยังไม่มีรอบที่จับเวลาค้าง หรือรอบก่อนบันทึกเสร็จแล้ว · กด Start เพื่อเริ่มรอบใหม่";
-  else if(m.manualStop)text=locked?"วางชิ้นงานอย่างปลอดภัย แล้วกด Start เพื่อรอเซ็นเซอร์ หรือเลือกจับต่อทันทีหากไม่ได้ย้ายชิ้นงาน":"กด Start แล้วกดปุ่ม Sensor ของสถานีเดิมอีกครั้งเพื่อจำลองวางชิ้นงานกลับ หรือเลือกจับเวลาต่อทันที";
-  else if(locked)text="USB V3.3 · จับเวลาจาก Arduino · เซ็นเซอร์เดิม S1/S2/S3 · ไม่ใช่ระบบสั่งหยุดมอเตอร์";
+  else if(m.recoveryPending)text="กำลังบันทึกชิ้นงาน · กด Minor Stop ได้ แล้วเลือก Station เมื่อบันทึกสำเร็จ";
+  else if(m.manualStop&&choices.some(s=>s>0))text="วางชิ้นงานที่ Station ที่เลือกอย่างปลอดภัย แล้วกด Start จับเวลาต่อทันที ไม่ต้องรอเซ็นเซอร์";
+  else if(m.manualStop)text="ไม่มีรอบที่กู้คืนได้ · กด Start เพื่อรอชิ้นงานถัดไป";
+  else if(locked)text="USB V3.4 · จับเวลาจาก Arduino · ปุ่มเว็บไม่ใช่ปุ่มหยุดมอเตอร์";
   setText("recoveryStatus",text);
 }
-async function rollbackLatest(){
-  if(machineCommandPending||!isFirebaseConnected||!window.OEE_UI?.isManager)return;
-  const candidate=rollbackCandidate({machine:state.machine,parts:state.parts},usbLocked());if(!candidate)return;
-  if(usbLocked()){
-    if(!canUsbCommand())return;
-    if(await recoveryAction("RECOVER",Number(candidate.id.slice(1))))setText("arduinoSerialLog",`กู้คืน ${candidate.id} · กด Start แล้ววางชิ้นงานผ่าน S2`);
-    return;
-  }
-  const now=Date.now(),evtId=makeTwinEventId();machineCommandPending=true;calculateAndRender();
-  try{
-    const result=await ledgerTransaction(root=>rollbackCandidate(root,false)?.id===candidate.id?rollbackRoot(root,now,evtId):undefined);
-    if(!result.committed)throw new Error("ไม่สามารถกู้คืนได้ · อาจมีชิ้นงานใหม่หรือสถานะเปลี่ยนแล้ว");
-    cycleRunSec=cycleSetupSec=cycleBreakdownSec=0;currentCycleInterrupted=false;
-    logEvent("production",`กู้คืน ${candidate.id}`,`ยกเลิกการจบจาก S3 · คืนเวลา ${candidate.t2} วิ`,"warn",evtId,now);
-    scheduleAutoSyncToSheet();setText("arduinoSerialLog",`กู้คืน ${candidate.id} · กด Start แล้วกด Sensor 2`);
-  }catch(err){alert(err.message);}finally{machineCommandPending=false;calculateAndRender();}
-}
-document.getElementById("btnRollbackLatest")?.addEventListener("click",rollbackLatest);
+document.getElementById("recoveryResumeMode")?.addEventListener("change",()=>calculateAndRender());
 function enqueueBoard(task){
-  boardQueue=boardQueue.then(task).catch(err=>{console.error("Cycle recovery:",err);setText("arduinoSerialLog",`V3.3 · ยังซิงค์ไม่สำเร็จ: ${err.message}`);});
+  boardQueue=boardQueue.then(task).catch(err=>{console.error("Cycle recovery:",err);setText("arduinoSerialLog",`V3.4 · ยังซิงค์ไม่สำเร็จ: ${err.message}`);});
   return boardQueue;
 }
 function boardCommand(action,arg){
-  if(!serialWriter||!boardClaimed) return Promise.reject(new Error("ยังไม่เชื่อมต่อ Arduino V3.3"));
+  if(!serialWriter||!boardClaimed) return Promise.reject(new Error("ยังไม่เชื่อมต่อ Arduino V3.4"));
   const token=String(++boardSeq),writer=serialWriter;
   return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>{boardAcks.delete(token);reject(new Error("บอร์ดไม่ตอบรับคำสั่ง "+action+" · ตรวจสอบสถานะก่อนลองอีกครั้ง"));},4000);
@@ -1362,7 +1329,7 @@ async function applyBoardSnapshot(b){
   const persisted=boardPersistedMachine||state.machine;
   // RECOVER changes the attempt, not the piece number. Move the old row to an
   // archive and restore the running station in the same root transaction.
-  const isRollback=b.phase==="RUN_T2"&&b.mode==="MINOR"&&b.piece>0&&persisted.recoveryLastCompletedId===partKey(b.piece)&&b.attempt>Number(persisted.recoveryAttempt||0);
+  const isRollback=["RUN_T1","RUN_T2"].includes(b.phase)&&b.mode==="MINOR"&&b.piece>0&&persisted.recoveryLastCompletedId===partKey(b.piece)&&b.attempt>Number(persisted.recoveryAttempt||0);
   let result;
   if(isRollback){
     result=await ledgerTransaction(root=>{
@@ -1370,7 +1337,7 @@ async function applyBoardSnapshot(b){
       if(!m?.recoveryUsb||m.recoveryOwner!==recoveryOwner)return;
       if(m.recoveryRestoredId===partKey(b.piece)&&m.recoveryAttempt===b.attempt)return root;
       if(rollbackCandidate(root,true)?.id!==partKey(b.piece))return;
-      const r=rollbackRoot(root,now,eventId,true);if(!r)return;
+      const r=rollbackRoot(root,now,eventId,true,b.phase==="RUN_T1"?1:2);if(!r)return;
       const restored={...r.machine,recoveryPiece:b.piece};rolled=true;
       return {...r,machine:{...restored,...boardPatch(restored,b,now,pendingMinorReason,eventId)}};
     });
@@ -1393,10 +1360,10 @@ async function applyBoardSnapshot(b){
   if(!result.committed)throw new Error("USB owner ไม่ตรงกัน หรือ Firebase ไม่อนุญาต");
   boardLastRevision=b.revision;boardLastWrite=now;
   const m=result.snapshot.val();boardPersistedMachine=m;
-  if(rolled){logEvent("production",`กู้คืน ${partKey(b.piece)}`,`คืนเวลา S2 ${b.t2Ms/1000} วิ · เลขชิ้นงานเดิม`,"warn",eventId,now);scheduleAutoSyncToSheet();}
+  if(rolled){logEvent("production",`กู้คืน ${partKey(b.piece)}`,`คืนเวลา Station ${b.phase==="RUN_T1"?1:2} ${(b.phase==="RUN_T1"?b.t1Ms:b.t2Ms)/1000} วิ · เลขชิ้นงานเดิม`,"warn",eventId,now);scheduleAutoSyncToSheet();}
   else if(before&&!before.manualStop&&m.manualStop)logEvent("machine","เริ่ม Minor Stop",pendingMinorReason,"warn",eventId,now);
   else if(before?.manualStop&&!m.manualStop){logEvent("machine","กู้คืนรอบ / เดินเครื่องต่อ",`Minor Stop ${(b.minorMs/1000).toFixed(2)} วิ · จับเวลาชิ้นงานเดิมต่อ`,"info",eventId,now);scheduleAutoSyncToSheet();}
-  else if(before?.recoveryMode!==m.recoveryMode&&m.recoveryMode==="ARMED")logEvent("machine","รอวางชิ้นงานเดิม",`Sensor ${b.armSensor} · Minor Stop ยังนับ`,"warn",eventId,now);
+  
 }
 async function saveBoardPart(done){
   if(!boardClaimed||!isFirebaseConnected)return;
@@ -1418,15 +1385,15 @@ async function saveBoardPart(done){
 function handleRecoveryLine(raw){
   const clean=String(raw||"").trim();if(!clean)return;
   // Do not overwrite an unfinished cycle with the boot defaults after a board reset.
-  if(clean==="READY,V33"&&boardClaimed){boardClaimed=false;setText("arduinoSerialLog","Arduino เริ่มใหม่ · รอเชื่อมต่ออีกครั้งและตรวจสอบรอบที่ค้าง");void boardPortReader?.cancel().catch(()=>{});return;}
-  if(["READY,V32","READY,V321"].includes(clean)&&boardHandshakeReject){boardHandshakeReject(new Error("พบ Arduino V3.2 เดิม · ต้องอัปโหลด V3.3"));return;}
-  if(clean.startsWith("ACK33,")){
+  if(clean==="READY,V34"&&boardClaimed){boardClaimed=false;setText("arduinoSerialLog","Arduino เริ่มใหม่ · รอเชื่อมต่ออีกครั้งและตรวจสอบรอบที่ค้าง");void boardPortReader?.cancel().catch(()=>{});return;}
+  if(["READY,V32","READY,V321","READY,V33"].includes(clean)&&boardHandshakeReject){boardHandshakeReject(new Error("พบ Arduino รุ่นเดิม · ต้องอัปโหลด V3.4"));return;}
+  if(clean.startsWith("ACK34,")){
     const [,token,ack]=clean.split(","),p=boardAcks.get(token);if(p){boardAcks.delete(token);clearTimeout(p.timer);if(ack==="OK")p.resolve();else p.reject(new Error("Arduino: "+ack));}return;
   }
   const b=parseBoardSnapshot(clean);
   if(b){b.receivedAt=Date.now();boardInfo=b;if(boardHandshake){const resolve=boardHandshake;boardHandshake=null;boardHandshakeReject=null;resolve(b);}if(boardClaimed)enqueueBoard(()=>applyBoardSnapshot(b));return;}
   const done=parseBoardDone(clean);if(done&&boardClaimed){const key=`${done.piece}:${done.attempt}`;if(!queuedBoardDone.has(key)){queuedBoardDone.add(key);enqueueBoard(async()=>{try{await saveBoardPart(done);}finally{queuedBoardDone.delete(key);}});}return;}
-  if(clean.startsWith("WARN33,")){setText("arduinoSerialLog",`Arduino V3.3 · ${clean.slice(7)}`);logEvent("machine","Arduino แจ้งเตือน",clean.slice(7),"warn");return;}
+  if(clean.startsWith("WARN34,")){setText("arduinoSerialLog",`Arduino V3.4 · ${clean.slice(7)}`);logEvent("machine","Arduino แจ้งเตือน",clean.slice(7),"warn");return;}
 }
 async function readBoardPort(port,reader){
   const decoder=new TextDecoder();let buffer="";
@@ -1464,23 +1431,15 @@ btnConnectArduino?.addEventListener("click",async()=>{
     port=await navigator.serial.requestPort();await port.open({baudRate:115200});serialPort=port;boardInfo=null;
     const encoder=new TextEncoder();writer=port.writable.getWriter();boardPortWriter=writer;serialWriter={write:line=>writer.write(encoder.encode(line))};
     reader=port.readable.getReader();boardPortReader=reader;
-    const handshake=new Promise((resolve,reject)=>{boardHandshake=resolve;boardHandshakeReject=reject;helloTimer=setTimeout(()=>reject(new Error("ไม่พบเฟิร์มแวร์ V3.3 · อัปโหลดไฟล์ Arduino ใหม่ก่อนเชื่อมต่อ")),7000);});
+    const handshake=new Promise((resolve,reject)=>{boardHandshake=resolve;boardHandshakeReject=reject;helloTimer=setTimeout(()=>reject(new Error("ไม่พบเฟิร์มแวร์ V3.4 · อัปโหลดไฟล์ Arduino ใหม่ก่อนเชื่อมต่อ")),7000);});
     void readBoardPort(port,reader);
     await serialWriter.write("HELLO\n");helloRepeat=setInterval(()=>serialWriter?.write("HELLO\n").catch(()=>{}),1000);
     const b=await handshake;clearTimeout(helloTimer);clearInterval(helloRepeat);await attachBoard(b);
-    btnConnectArduino.textContent="🟢 USB V3.3 เชื่อมต่อแล้ว";setText("arduinoStatusBadge","🟢 Arduino V3.3 (115200)");setText("arduinoSerialLog","พร้อมรับคำสั่งพัก / กู้คืนเวลา · ใช้ปุ่ม Start บนเว็บ");
+    btnConnectArduino.textContent="🟢 USB V3.4 เชื่อมต่อแล้ว";setText("arduinoStatusBadge","🟢 Arduino V3.4 (115200)");setText("arduinoSerialLog","พร้อมรับคำสั่งพัก / กู้คืนเวลา · ใช้ปุ่ม Start บนเว็บ");
   }catch(err){
-    boardClaimed=false;alert("เชื่อมต่อ V3.3 ไม่สำเร็จ: "+err.message);
+    boardClaimed=false;alert("เชื่อมต่อ V3.4 ไม่สำเร็จ: "+err.message);
     try{await reader?.cancel();}catch{}try{writer?.releaseLock();}catch{}try{await port?.close();}catch{}serialWriter=null;serialPort=null;boardInfo=null;btnConnectArduino.disabled=false;
   }finally{clearTimeout(helloTimer);clearInterval(helloRepeat);boardHandshake=null;boardHandshakeReject=null;boardConnecting=false;calculateAndRender();}
-});
-document.getElementById("btnConfirmOutput")?.addEventListener("click",()=>recoveryAction("FINALIZE"));
-document.getElementById("btnSimRecoveryResume")?.addEventListener("click",async()=>{
-  const sensor=state.machine.recoverySimArm;
-  if(sensor===1||sensor===2)await resumeSimSensor(sensor);
-});
-document.getElementById("btnDisarmRecovery")?.addEventListener("click",async()=>{
-  if(usbLocked()){if(canUsbCommand())await recoveryAction("DISARM");}else await writeMachineCommand(m=>m.manualStop?{recoverySimArm:0}:null);
 });
 // Leaving physical mode is deliberately PIN-protected and never deletes completed parts.
 document.getElementById("btnReleaseRecoveryUsb")?.addEventListener("click",()=>{
@@ -1488,14 +1447,14 @@ document.getElementById("btnReleaseRecoveryUsb")?.addEventListener("click",()=>{
   if(!live&&!stale)return;
   if(state.machine.recoveryRestoredId&&live){alert("มีชิ้นงานกู้คืนค้างอยู่ · กรุณาผลิตให้เสร็จก่อนออกจาก USB");return;}
   if(live&&(boardInfo?.phase!=="WAIT_S1"||state.machine.manualStop)){alert("ยังมีชิ้นงานค้างในบอร์ด · จบรอบหรือ Reset รอบด้วย PIN ก่อนออกจาก USB");return;}
-  requestReset({heading:"ออกจากโหมด Arduino V3.3",message:stale?"ยืนยันว่าเครื่องจริงหยุดอย่างปลอดภัยแล้ว การออกจาก USB ที่ขาดสัญญาณจะเก็บชิ้นงานที่กู้คืนและเวลาล่าสุดไว้ในสถานะ Pause (รอบปกติที่ยังไม่กู้คืนจะถูกยกเลิก) · ไม่ลบชิ้นงานที่บันทึกแล้ว":"หยุดระบบจับเวลาและกลับสู่โหมดจำลอง (ไม่ลบชิ้นงาน)",run:()=>withResetLock(async()=>{
+  requestReset({heading:"ออกจากโหมด Arduino V3.4",message:stale?"ยืนยันว่าเครื่องจริงหยุดอย่างปลอดภัยแล้ว การออกจาก USB ที่ขาดสัญญาณจะเก็บชิ้นงานที่กู้คืนและเวลาล่าสุดไว้ในสถานะ Pause (รอบปกติที่ยังไม่กู้คืนจะถูกยกเลิก) · ไม่ลบชิ้นงานที่บันทึกแล้ว":"หยุดระบบจับเวลาและกลับสู่โหมดจำลอง (ไม่ลบชิ้นงาน)",run:()=>withResetLock(async()=>{
     if(live){await boardCommand("PAUSE");await boardQueue;}
     const now=Date.now();const result=await runTransaction(ref(db,"cnc_oee_project/machine"),m=>{
       if(!m?.recoveryUsb||(!recoveryStale(m,now)&&m.recoveryOwner!==recoveryOwner))return;
       const restored=!!m.recoveryRestoredId;const frozenAt=stale?Number(m.recoveryHeartbeatTs||now):now;
-      return {...m,status:"PAUSED",manualStop:false,manualMinorSeconds:totalMinorStopSeconds(m,frozenAt),manualMinorStartedAt:null,manualMinorReason:"",manualMinorCycleSec:restored?Number(m.manualMinorCycleSec||0)+activeMinorStopSeconds(m,frozenAt):0,minorAffectedS1:false,minorAffectedS2:restored,
+      return {...m,status:"PAUSED",manualStop:false,manualMinorSeconds:totalMinorStopSeconds(m,frozenAt),manualMinorStartedAt:null,manualMinorReason:"",manualMinorCycleSec:restored?Number(m.manualMinorCycleSec||0)+activeMinorStopSeconds(m,frozenAt):0,minorAffectedS1:restored&&m.cyclePhase==="S1_RUN",minorAffectedS2:restored&&m.cyclePhase==="S2_RUN",
         recoveryUsb:false,recoveryOwner:"",recoveryMode:"",recoveryBoardPhase:"",recoveryPiece:0,recoveryArmSensor:0,recoveryArmSeen:false,recoveryPending:false,recoveryWaitAck:false,recoverySimArm:0,recoveryCycleKey:restored?m.recoveryCycleKey:"",recoveryHeartbeatTs:0,recoveryLastCompletedId:"",recoveryLastCompletedKey:"",recoveryLastCompletedPiece:0,recoveryBoardRollbackPiece:0,
-        cyclePhase:restored?"S2_RUN":live&&m.cyclePhase==="DONE"?"DONE":"IDLE",expectedSensor:restored?3:1,s1StartTs:null,s2StartTs:null,s1AccumulatedMs:0,s2AccumulatedMs:restored?stationElapsedMs(m.s2AccumulatedMs,m.s2StartTs,frozenAt):0,lastTickTs:now,twinEvent:"RESET",twinEventId:makeTwinEventId()};
+        cyclePhase:restored?m.cyclePhase:live&&m.cyclePhase==="DONE"?"DONE":"IDLE",expectedSensor:restored?m.expectedSensor:1,s1StartTs:null,s2StartTs:null,s1AccumulatedMs:restored&&m.cyclePhase==="S1_RUN"?stationElapsedMs(m.s1AccumulatedMs,m.s1StartTs,frozenAt):0,s2AccumulatedMs:restored&&m.cyclePhase==="S2_RUN"?stationElapsedMs(m.s2AccumulatedMs,m.s2StartTs,frozenAt):0,lastTickTs:now,twinEvent:"RESET",twinEventId:makeTwinEventId()};
     },{applyLocally:false});if(!result.committed)throw new Error("ไม่สามารถออกจากโหมด USB ได้");
     boardClaimed=false;try{await boardPortReader?.cancel();}catch{}try{await serialPort?.close();}catch{}setText("arduinoStatusBadge","โหมดจำลอง");
   })});

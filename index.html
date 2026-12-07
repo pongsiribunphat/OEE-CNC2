@@ -651,7 +651,10 @@
   <link rel="stylesheet" href="assets/css/vision-qc.css" />
   <link rel="stylesheet" href="assets/css/workspace-v8.css" />
   <link rel="stylesheet" href="assets/css/workspace-v81.css" />
-  <link rel="stylesheet" href="assets/css/twin3d.css" />
+  <link rel="stylesheet" href="assets/css/twin3d.css?v=3.5" />
+  <link rel="stylesheet" href="assets/css/showcase-v35.css?v=3.5" />
+  <link rel="stylesheet" href="assets/css/polish-v36.css?v=3.6" />
+  <link rel="stylesheet" href="assets/css/immersive-v37.css?v=3.7" />
 </head>
 <body>
   <div class="factory-backdrop" aria-hidden="true"></div>
@@ -715,9 +718,10 @@
 
       <!-- แถบเมนูสำหรับโหมดผู้จัดการ -->
       <div id="managerNavTabs" class="nav-tabs" role="tablist" style="display: none;">
-        <button class="tab-btn active" data-target="page-dashboard">ภาพรวม</button>
+        <button class="tab-btn active" data-target="page-dashboard">ภาพรวม &amp; วิเคราะห์</button>
         <button class="tab-btn" data-target="page-machine">ควบคุมเครื่อง</button>
-        <button class="tab-btn" data-target="page-analysis">วิเคราะห์</button>
+        <button class="tab-btn" data-target="page-twin3d">Digital Twin 3D</button>
+        <button class="tab-btn" data-target="page-collection">Collection</button>
         <button class="tab-btn" data-target="page-manager-qc">QC / SPC</button>
         <button class="tab-btn" data-target="page-events">ประวัติ</button>
         <button class="tab-btn" data-target="page-settings">ตั้งค่า</button>
@@ -927,11 +931,11 @@
         <div class="hero-shade" aria-hidden="true"></div>
         <div class="hero-content">
           <div class="hero-kicker"><span class="hero-line"></span> CNC PRODUCTION / LINE 01</div>
-          <h1>ภาพรวมการผลิต<span>Factory floor.</span></h1>
-          <p>ติดตามเครื่องจักร CNC สองสถานี<br class="hero-break"/> ตั้งแต่เวลาผลิตไปจนถึงประสิทธิภาพ OEE</p>
+          <h1>ภาพรวมการผลิต<span>Production intelligence.</span></h1>
+          <p>ประสิทธิภาพ · ความสูญเสีย · คุณภาพ | Mini CNC Line 01</p>
           <div class="hero-links v81-hero-links" aria-label="ทางลัดไปยังหน้าต่าง ๆ">
             <button type="button" class="hero-jump" data-v8-page="page-machine">ควบคุมการผลิต <span aria-hidden="true">↗</span></button>
-            <button type="button" class="hero-jump hero-jump-secondary" data-v8-page="page-analysis">วิเคราะห์ OEE <span aria-hidden="true">↗</span></button>
+            <button type="button" class="hero-jump hero-jump-secondary" data-factory-jump="dashboard-analysis">วิเคราะห์ OEE <span aria-hidden="true">↗</span></button>
             <button type="button" class="hero-jump hero-jump-secondary" data-v8-page="page-manager-qc">QC / SPC <span aria-hidden="true">↗</span></button>
             <button type="button" class="hero-jump hero-jump-secondary" data-v8-page="page-events">ประวัติ <span aria-hidden="true">↗</span></button>
             <button type="button" class="hero-jump hero-jump-secondary" data-v8-page="page-settings">ตั้งค่า <span aria-hidden="true">↗</span></button>
@@ -941,15 +945,14 @@
         <button class="ambient-toggle" id="btnFactoryMotion" type="button" aria-pressed="true" title="เปิดหรือปิดลูกเล่นการเคลื่อนไหวของฉาก"><span class="ambient-symbol" aria-hidden="true">◉</span><span id="factoryMotionLabel">Motion on</span></button>
       </header>
       
-      <div class="section-kicker"><h2>ประสิทธิภาพเครื่องจักร</h2><span>OEE · ข้อมูลสะสม</span></div>
+      <div class="v37-section-title"><div><span class="eyebrow-label">01 / PERFORMANCE AT A GLANCE</span><h2>ประสิทธิภาพเครื่องจักร</h2></div><div class="v37-section-right"><span id="v37Connection" class="v37-live" role="status">รอข้อมูล</span><button type="button" class="btn btn-sm" data-factory-jump="dashboard-analysis">ดูการวิเคราะห์ ↓</button></div></div>
       <div class="grid-3 oee-overview">
         <div class="card oee-card oee-card-featured">
           <div class="card-header">
             <span class="card-title text-primary">ภาพรวมทั้งสายการผลิต</span>
             <span id="goodPartsSummary" class="std-badge">Q1: 100% | Q2: 100%</span>
           </div>
-          <div class="featured-kpi"><div class="oee-gauge" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="gauge-track" cx="60" cy="60" r="50"/><circle class="gauge-progress" cx="60" cy="60" r="50" pathLength="100"/></svg><span>OEE</span></div><div class="featured-value"><span class="metric-overline">OVERALL EFFECTIVENESS</span><div id="oeeTotal" class="oee-big text-green">0.0%</div><span class="metric-caption">ประสิทธิผลรวม · 2 สถานี</span></div></div>
-          <div class="apq-row">
+          <div class="featured-kpi v37-gauge-wrap"><div class="oee-gauge v37-gauge" aria-hidden="true"><svg viewBox="0 0 240 138"><path class="gauge-track" d="M24 115 A96 96 0 0 1 216 115"/><path id="v37GaugeArc" class="v37-gauge-progress" d="M24 115 A96 96 0 0 1 216 115" pathLength="100"/><text x="24" y="136" text-anchor="middle">0%</text><text x="216" y="136" text-anchor="middle">100%</text></svg></div><div class="featured-value"><div id="oeeTotal" class="oee-big text-green">0.0%</div><span class="metric-caption">OEE ทั้งสายการผลิต</span></div></div><div class="apq-row">
             <div class="apq-item"><span>Availability</span><strong id="aTotal">0%</strong></div>
             <div class="apq-item"><span>Performance</span><strong id="pTotal">0%</strong></div>
             <div class="apq-item"><span>Quality รวม</span><strong id="qTotal">100%</strong></div>
@@ -992,7 +995,13 @@
 
       </div>
 
-      <div class="section-kicker"><h2>ความสูญเสียด้าน Performance</h2><span>MANUAL STOP / REDUCED SPEED</span></div>
+      <div class="v37-stat-grid">
+        <article class="card v37-stat"><span class="v37-stat-label">TOTAL OUTPUT / ผลิตเสร็จ</span><div class="v37-stat-value"><strong id="v37Output">—</strong><small>ชิ้น</small></div><svg id="v37OutputSpark" viewBox="0 0 200 46" role="img" aria-label="จำนวนชิ้นงานสะสม"></svg><small>จำนวนชิ้นงานที่บันทึกสะสม</small></article>
+        <article class="card v37-stat"><span class="v37-stat-label">MANUAL STOP / หยุดย่อย</span><div class="v37-stat-value"><strong id="v37Minor">—</strong><small>วิ</small></div><svg id="v37MinorSpark" viewBox="0 0 200 46" role="img" aria-label="Minor Stop ต่อชิ้นงาน"></svg><small>เวลาหยุดต่อชิ้น · ข้อมูลล่าสุด</small></article>
+        <article class="card v37-stat"><span class="v37-stat-label">SPEED LOSS / ผลิตช้า</span><div class="v37-stat-value"><strong id="v37Speed">—</strong><small>วิ</small></div><svg id="v37SpeedSpark" viewBox="0 0 200 46" role="img" aria-label="Speed Loss ต่อชิ้นงาน"></svg><small>เวลาที่เข้าเกณฑ์ · ข้อมูลล่าสุด</small></article>
+        <article class="card v37-stat"><span class="v37-stat-label">QC COVERAGE / ตรวจแล้ว</span><div class="v37-stat-value"><strong id="v37QcDone">—</strong><small id="v37QcDoneOf">/ — ชิ้น</small></div><div class="v37-qc-mini" id="v37QcMini" aria-label="สัดส่วนสถานะ QC"></div><small id="v37QcPending">รอข้อมูลตรวจสอบ</small></article>
+      </div>
+      <details class="v37-detail" id="v37Counters"><summary>รายละเอียดเวลาสูญเสียและจำนวนเหตุการณ์ <span>ขยายข้อมูล</span></summary><div class="v37-detail-body">
       <div class="grid-2 loss-counter-grid">
         <article class="loss-panel loss-panel-minor" id="minorLossPanel">
           <div class="loss-panel-head"><div><span class="eyebrow-label">01 / MANUAL</span><h3>Minor Stop</h3></div><span class="loss-status" id="minorLiveState">พร้อมบันทึก</span></div>
@@ -1030,8 +1039,31 @@
         </div>
       </div>
 
-<div class="v8-quick"><button type="button" class="card v8-link" data-v8-page="page-machine"><span>01 / LIVE</span><strong>ควบคุมเครื่อง</strong><small id="v8DashStatus">สถานะเครื่อง · Digital Twin</small><b aria-hidden="true">↗</b></button><button type="button" class="card v8-link" data-v8-page="page-manager-qc"><span>02 / QUALITY</span><strong>ตรวจสอบคุณภาพ</strong><small id="v8DashQc">รอตรวจ 0 ชิ้น</small><b aria-hidden="true">↗</b></button><button type="button" class="card v8-link" data-v8-page="page-analysis"><span>03 / INSIGHT</span><strong>วิเคราะห์ความสูญเสีย</strong><small id="v8DashLoss">ยังไม่มีความสูญเสีย</small><b aria-hidden="true">↗</b></button></div>
-    </section>
+</div></details>
+<div class="v37-quick"><button type="button" data-v8-page="page-machine"><small>LIVE CONTROL</small><strong>ควบคุมเครื่อง ↗</strong><span id="v8DashStatus">รอข้อมูล</span></button><button type="button" data-v8-page="page-manager-qc"><small>QUALITY / SPC</small><strong>ตรวจสอบคุณภาพ ↗</strong><span id="v8DashQc">รอตรวจ</span></button><button type="button" data-factory-jump="dashboard-analysis"><small>LOSS INSIGHT</small><strong>วิเคราะห์ความสูญเสีย ↓</strong><span id="v8DashLoss">รอข้อมูล</span></button></div>
+<section id="dashboard-analysis" class="v37-analysis" aria-label="วิเคราะห์การผลิต">
+<div class="v37-section-title"><div><span class="eyebrow-label">02 / PRODUCTION INTELLIGENCE</span><h2>วิเคราะห์การผลิต</h2><p>ข้อมูลสะสมจากชิ้นงานที่บันทึก · ไม่สร้างข้อมูลย้อนหลัง</p></div><button type="button" class="btn btn-sm" data-factory-jump="factoryHero">กลับด้านบน ↑</button></div>
+<div class="v37-analysis-grid">
+<article class="card v37-chart-card v37-trend"><div class="v37-chart-head"><div><span class="eyebrow-label">TREND / CUMULATIVE</span><h3>แนวโน้มประสิทธิภาพ</h3></div><div class="v37-trend-controls"><label class="v37-sr" for="v37TrendMetric">เลือกค่าแนวโน้ม</label><select id="v37TrendMetric"><option value="oee">OEE รวม</option><option value="a">Availability (A)</option><option value="p">Performance (P)</option><option value="q">Quality (Q)</option><option value="stations">OEE แยก Station</option></select><label class="v37-sr" for="v37TrendRange">จำนวนชิ้นงาน</label><select id="v37TrendRange"><option value="12">12 ชิ้นล่าสุด</option><option value="24">24 ชิ้นล่าสุด</option><option value="60">60 ชิ้นล่าสุด</option></select></div></div><div class="v37-trend-kpi"><strong id="v37TrendLast">—</strong><span id="v37TrendCaption">รอข้อมูลที่บันทึก</span></div><svg id="oeeTrendChart" class="v37-trend-svg" viewBox="0 0 620 232" role="img" aria-label="แนวโน้มการผลิตสะสม"></svg><div id="v37TrendLegend" class="v37-chart-legend"></div><p id="v37TrendNote" class="card-footnote">คำนวณสะสมด้วยมาตรฐานและคะแนน Q ปัจจุบัน (รวมค่าเริ่มต้นของชิ้นรอตรวจตามสูตรเดิม) ไม่ใช่ภาพบันทึก QC ณ เวลานั้น · ไม่แทนค่าประวัติ A/Minor Stop ที่ขาด</p><details class="v37-table-detail"><summary>ดูค่าตัวเลขของกราฟ</summary><div class="table-wrap"><table><thead><tr><th>ชิ้นงาน</th><th>OEE รวม</th><th>A</th><th>P</th><th>Q</th><th>OEE S1</th><th>OEE S2</th></tr></thead><tbody id="v37TrendTable"></tbody></table></div></details></article>
+<article class="card v37-chart-card"><div class="v37-chart-head"><div><span class="eyebrow-label">LOSS / DISTRIBUTION</span><h3>สัดส่วนความสูญเสีย</h3></div><span class="v8-tag">SEC</span></div><div class="v37-donut-layout"><svg id="v37LossDonut" viewBox="0 0 220 220" role="img" aria-label="สัดส่วนเวลาสูญเสีย"></svg><div id="v37LossLegend" class="v37-donut-legend"></div></div><p class="card-footnote">รวมเฉพาะเวลาสูญเสียที่บันทึกตามเกณฑ์เดิม · ไม่หักซ้ำใน OEE</p></article>
+        <div class="card v37-chart-card">
+          <div class="card-header">
+            <span class="card-title">เปรียบเทียบประสิทธิภาพแต่ละสถานี</span>
+          </div>
+          <div class="chart-legend">
+            <span><i style="background:#148d80;"></i> ภาพรวมทั้งไลน์</span>
+            <span><i style="background:#6186ad;"></i> Station 1</span>
+            <span><i style="background:#d59b50;"></i> Station 2</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="oeeCompareChart"></canvas>
+          </div>
+        </div>
+
+<article class="card v37-chart-card"><div class="v37-chart-head"><div><span class="eyebrow-label">CYCLE TIME / BENCHMARK</span><h3>เวลาผลิตจริงเทียบมาตรฐาน</h3></div><span class="v8-tag">SEC / PART</span></div><div id="v37CycleChart" class="v37-cycle"></div><div class="v37-chart-legend"><span><i style="background:var(--v37-teal)"></i> เฉลี่ยจริง</span><span><i style="background:var(--v37-amber)"></i> มาตรฐานปัจจุบัน</span></div><p class="card-footnote">เฉลี่ยจากเวลาสถานีที่บันทึก ไม่รวม Minor Stop · เทียบค่ามาตรฐานใน Setting ปัจจุบัน</p></article>
+<article class="card v37-chart-card v37-qc-card"><div class="v37-chart-head"><div><span class="eyebrow-label">QUALITY / INSPECTION</span><h3>สถานะตรวจสอบ QC</h3></div><button type="button" class="btn btn-sm" data-v8-page="page-manager-qc">QC / SPC ↗</button></div><div class="v37-qc-band" id="v37QcBand" role="img" aria-label="สัดส่วนชิ้นผ่าน ไม่ผ่าน และรอตรวจ"></div><div class="v37-qc-legend" id="v37QcLegend"></div><p class="card-footnote" id="v37QcRule">คะแนน Q ในสูตร OEE คงเดิม; ชิ้นรอตรวจจะแยกจากผล QC ที่ยืนยันแล้ว</p></article>
+<div class="card v8-pareto"><div class="card-header"><span class="card-title">Pareto · เวลาสูญเสียที่บันทึก</span><span class="v8-tag">SECONDS</span></div><div class="v8-loss-top"><div><small>รวมความสูญเสียที่บันทึก</small><strong id="v8LossTotal">0.00 วิ</strong></div><div><small>สูงสุด</small><strong id="v8LossLargest">—</strong></div></div><div class="v8-pareto-scroll"><svg id="v8Pareto" viewBox="0 0 600 268" role="img" aria-label="กราฟพาเรโตความสูญเสีย"></svg></div><div id="v8LossRows" class="v8-loss-rows"></div><div class="v8-insight"><span>ข้อเสนอแนะ</span><p id="v8LossInsight">ยังไม่มีความสูญเสียที่บันทึก</p></div><p class="card-footnote" id="v8LossCoverage"></p><p class="card-footnote">เฉพาะความสูญเสียที่บันทึกและ Speed Loss ที่เข้าเกณฑ์ ไม่ใช่การแจกแจง OEE ทั้งหมด</p></div></div></section>
+</section>
 <section id="page-machine" class="page-section"><div class="v8-page-head"><div><div class="eyebrow-label">01 / LIVE OPERATIONS</div><h2>ควบคุมการผลิต</h2><p>สถานะเครื่อง · Digital Twin · เวลาและเซ็นเซอร์</p></div><button type="button" class="btn btn-sm" data-factory-jump="digitalTwinSection">Digital Twin ↓</button></div>      <!-- ส่วนที่ 1: แถบสถานะเครื่องจักร -->
       <div class="machine-bar" id="machineControlPanel" data-state="PAUSED">
         <div class="machine-info-col">
@@ -1089,18 +1121,14 @@
           </div>
           <div class="control-hint">Minor Stop บันทึกความสูญเสีย · Pause ไม่นับเวลา · ปุ่มเว็บควบคุมการจับเวลา ไม่ได้ตัดไฟเครื่องจักร</div>
           <div id="recoveryControls" class="recovery-panel" hidden>
-            <div class="recovery-heading"><strong>CYCLE RECOVERY</strong><span>V3.3</span></div>
+            <div class="recovery-heading"><strong>CYCLE RECOVERY</strong><span>V3.4</span></div>
             <p id="recoveryStatus" role="status">พร้อมกู้คืนรอบการผลิต</p>
             <div id="recoveryResumeOptions" class="recovery-option" hidden>
-              <label for="recoveryResumeMode">เมื่อกด Start</label>
-              <select id="recoveryResumeMode"><option value="sensor">วางชิ้นงานกลับ · รอเซ็นเซอร์เดิม</option><option value="continue">จับเวลาต่อทันที · ไม่ได้ย้ายชิ้นงาน</option></select>
+              <label for="recoveryResumeMode">เลือก Station ที่ต้องการจับเวลาต่อ</label>
+              <select id="recoveryResumeMode"><option value="1">Station 1</option><option value="2">Station 2</option></select>
             </div>
             <p id="rollbackHint" role="status" hidden></p>
             <div class="recovery-actions">
-              <button type="button" id="btnRollbackLatest" class="btn btn-amber btn-sm" hidden>กู้คืนชิ้นงานล่าสุด · Station 2</button>
-              <button type="button" id="btnSimRecoveryResume" class="btn btn-green btn-sm" hidden>จำลองวางชิ้นงานกลับ</button>
-              <button type="button" id="btnDisarmRecovery" class="btn btn-amber btn-sm" hidden>ยกเลิกการรอเซ็นเซอร์</button>
-              <button type="button" id="btnConfirmOutput" class="btn btn-green btn-sm" hidden>ยืนยันชิ้นงานออกจริง</button>
               <button type="button" id="btnReleaseRecoveryUsb" class="btn btn-blue btn-sm" hidden>ออกจากโหมด USB (PIN)</button>
             </div>
           </div>
@@ -1157,7 +1185,7 @@
           </div>
         </div>
 
-        <div id="t3dRoot" class="t3d-root"></div>
+        
         <div id="legacyTwin">
         <!-- เวทีแสดงผล SVG กราฟิกเครื่องจักรและสายพาน -->
         <div class="twin-view-toolbar"><span><i></i> LIVE MODEL <small> · 3 sensors / 2 stations</small></span><button id="btnTwinZoom" type="button" aria-pressed="false" aria-controls="twinSceneScroll">ขยายภาพ +</button></div>
@@ -1469,38 +1497,17 @@
       </div>
 
 </section>
-<section id="page-analysis" class="page-section"><div class="v8-page-head"><div><div class="eyebrow-label">02 / PERFORMANCE ANALYTICS</div><h2>วิเคราะห์ประสิทธิภาพ</h2><p>เจาะลึก OEE และจัดลำดับความสูญเสีย</p></div></div><div class="card v8-pareto"><div class="card-header"><span class="card-title">Pareto · เวลาสูญเสียที่บันทึก</span><span class="v8-tag">SECONDS</span></div><div class="v8-loss-top"><div><small>รวมความสูญเสียที่บันทึก</small><strong id="v8LossTotal">0.00 วิ</strong></div><div><small>สูงสุด</small><strong id="v8LossLargest">—</strong></div></div><div class="v8-pareto-scroll"><svg id="v8Pareto" viewBox="0 0 600 268" role="img" aria-label="กราฟพาเรโตความสูญเสีย"></svg></div><div id="v8LossRows" class="v8-loss-rows"></div><div class="v8-insight"><span>ข้อเสนอแนะ</span><p id="v8LossInsight">ยังไม่มีความสูญเสียที่บันทึก</p></div><p class="card-footnote" id="v8LossCoverage"></p><p class="card-footnote">วิเคราะห์เฉพาะ Setup, Breakdown, Manual Minor Stop และ Speed Loss ที่เข้าเกณฑ์ตาม V7 ไม่ใช่การแจกแจง OEE ทั้งหมด; ไม่รวมคะแนนเสียคุณภาพเป็นวินาที</p></div>      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">เปรียบเทียบ OEE & A-P-Q (รวม vs แยก Station)</span>
-          </div>
-          <div class="chart-legend">
-            <span><i style="background:#22c55e;"></i> ภาพรวมทั้งไลน์</span>
-            <span><i style="background:#0ea5e9;"></i> Station 1</span>
-            <span><i style="background:#f59e0b;"></i> Station 2</span>
-          </div>
-          <div class="chart-box">
-            <canvas id="oeeCompareChart"></canvas>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">แนวโน้ม OEE สะสม ณ จุดจบชิ้นงาน</span>
-          </div>
-          <div class="chart-legend">
-            <span><i style="background:#22c55e;"></i> OEE รวม</span>
-            <span><i style="background:#0ea5e9;"></i> OEE Station 1</span>
-            <span><i style="background:#f59e0b;"></i> OEE Station 2</span>
-          </div>
-          <div class="chart-box">
-            <canvas id="oeeTrendChart"></canvas>
-          </div>
-          <div class="card-footnote">ข้อมูลใหม่ใช้ Minor Stop สะสม ณ เวลาจบชิ้นงาน; ข้อมูลเก่าไม่มีประวัติ Manual Stop ที่ยืนยันได้</div>
-        </div>
-      </div>
-
+<section id="page-twin3d" class="page-section showcase-page" aria-label="Digital Twin 3D">
+  <div id="t3dRoot" class="t3d-root"></div>
 </section>
+<section id="page-collection" class="page-section showcase-page" aria-label="Production Collection">
+  <div class="sc-collection-head"><div><div class="sc-kicker">PRODUCTION ARCHIVE / 02</div><h2>Production<br class="sc-mobile-break"> Collection<span>.</span></h2><p>คลังชิ้นงาน · ข้อมูลการผลิตและหลักฐาน QC</p></div><div class="sc-collection-total"><span id="scConnection" role="status">กำลังโหลดข้อมูล…</span><strong id="scTotal">—</strong><small>ชิ้นงานที่ผลิตเสร็จ</small></div></div>
+  <div class="sc-tools"><div id="scFilters" class="sc-filters" role="group" aria-label="กรองสถานะ QC"><button type="button" data-qc="all" aria-pressed="true">ทั้งหมด <span id="scCountAll">0</span></button><button type="button" data-qc="pass" aria-pressed="false">ผ่าน <span id="scCountPass">0</span></button><button type="button" data-qc="fail" aria-pressed="false">ไม่ผ่าน <span id="scCountFail">0</span></button><button type="button" data-qc="pending" aria-pressed="false">รอตรวจ <span id="scCountPending">0</span></button></div><div class="sc-searchsort"><label class="sc-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input id="scSearch" type="search" autocomplete="off" placeholder="ค้นหาหมายเลขชิ้นงาน" aria-label="ค้นหาชิ้นงาน"></label><select id="scSort" aria-label="เรียงชิ้นงาน"><option value="new">ล่าสุดก่อน</option><option value="old">เก่าสุดก่อน</option><option value="qhigh">QC สูงสุด</option><option value="qlow">QC ต่ำสุด</option></select></div></div>
+  <div class="sc-results"><span id="scResults" aria-live="polite">กำลังโหลด…</span><span>QC ตามเกณฑ์ที่ตั้งค่า <strong id="scThreshold">—</strong></span></div>
+  <div id="scGrid" class="sc-grid"></div><button type="button" class="sc-more" id="scMore" hidden>แสดงเพิ่ม +</button>
+  <dialog class="sc-dialog sc-part-dialog" id="scPartDialog" aria-labelledby="scPartTitle"><header class="sc-dialog-head"><div><div class="sc-kicker">PART RECORD / DETAIL</div><h2 id="scPartTitle">ชิ้นงาน</h2></div><button type="button" class="sc-close" data-sc-close aria-label="ปิดรายละเอียด">×</button></header><div id="scPartBody" class="sc-dialog-body"></div></dialog>
+</section>
+
 <section id="page-events" class="page-section"><div class="v8-page-head"><div><div class="eyebrow-label">03 / ACTIVITY & RECORDS</div><h2>ประวัติเหตุการณ์และการผลิต</h2><p>ตรวจสอบสถานะ การผลิต QC และซิงค์ข้อมูลย้อนหลัง</p></div></div><div class="card"><div class="card-header"><span class="card-title">Machine event log</span><span class="v8-tag" id="v8EventStatus">กำลังเชื่อมต่อ</span></div><div class="v8-toolbar"><label>ประเภท <select id="v8EventFilter"><option value="all">ทั้งหมด</option><option value="machine">สถานะเครื่อง</option><option value="production">การผลิต</option><option value="qc">ตรวจคุณภาพ</option><option value="sync">Google Sheets</option></select></label><button class="btn btn-sm" type="button" id="v8DownloadEvents">ส่งออก CSV</button></div><div id="v8EventList" class="v8-event-list"><p class="vision-muted">ยังไม่มีเหตุการณ์</p></div><p class="card-footnote">แสดงล่าสุด 150 เหตุการณ์ตั้งแต่เริ่มใช้ V8 · ไม่ย้อนสร้างประวัติเก่า · Reset ข้อมูลการผลิตไม่ลบ log</p></div>      <div class="card">
         <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
           <span class="card-title">รายการชิ้นงานที่ผลิตเสร็จล่าสุด (พร้อมรูปหลักฐานจากพนักงาน)</span>
@@ -2481,9 +2488,11 @@
     })();
   </script>
 
-  <script type="module" src="assets/js/core/oee-calc.js?v=3.3"></script>
+  <script type="module" src="assets/js/core/oee-calc.js?v=3.4"></script>
   <script src="assets/js/ui/factory-ui.js" defer></script>
   <script src="assets/js/twin/twin-v6.js" defer></script>
-  <script type="module" src="assets/js/twin/twin3d.js"></script>
+  <script type="module" src="assets/js/twin/twin3d.js?v=3.7"></script>
+  <script type="module" src="assets/js/ui/collection-v35.js?v=3.6"></script>
+  <script type="module" src="assets/js/ui/immersive-v37.js?v=3.7"></script>
 </body>
 </html>

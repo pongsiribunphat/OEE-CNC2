@@ -39,7 +39,7 @@ function setupCanvas(canvasId) {
   const rect = canvas.parentElement.getBoundingClientRect();
   const width = Math.max(rect.width || 320, 240);
   const height = Math.max(rect.height || 220, 180);
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(2,window.devicePixelRatio || 1);
 
   canvas.width = width * dpr;
   canvas.height = height * dpr;
@@ -49,7 +49,12 @@ function setupCanvas(canvasId) {
   return { ctx, width, height };
 }
 
+let compareSignature='';
 function drawCompareBarChart(metrics) {
+  const node=document.getElementById('oeeCompareChart');
+  if(!node?.closest('.page-section')?.classList.contains('active')||document.hidden)return;
+  const signature=JSON.stringify([metrics.availability,metrics.perfS1,metrics.perfS2,metrics.perfTotal,metrics.qualityS1,metrics.qualityS2,metrics.qualityTotal,metrics.oeeS1,metrics.oeeS2,metrics.oeeTotal,Math.round(node.parentElement.clientWidth),document.documentElement.dataset.theme]);
+  if(signature===compareSignature)return;compareSignature=signature;
   const setup = setupCanvas("oeeCompareChart");
   if (!setup) return;
   const { ctx, width, height } = setup;
@@ -75,10 +80,10 @@ function drawCompareBarChart(metrics) {
     ctx.fillText(`${val}%`, pad.left - 6, y);
   }
 
-  const groups = ["Availability", "Performance", "Quality", "OEE รวม"];
+  const groups = ["A", "P", "Q", "OEE"];
   const series = [
     {
-      color: "#22c55e",
+      color: "#148d80",
       values: [
         metrics.availability * 100,
         metrics.perfTotal * 100,
@@ -87,7 +92,7 @@ function drawCompareBarChart(metrics) {
       ]
     },
     {
-      color: "#0ea5e9",
+      color: "#6186ad",
       values: [
         metrics.availability * 100,
         metrics.perfS1 * 100,
@@ -96,7 +101,7 @@ function drawCompareBarChart(metrics) {
       ]
     },
     {
-      color: "#f59e0b",
+      color: "#d59b50",
       values: [
         metrics.availability * 100,
         metrics.perfS2 * 100,
@@ -107,7 +112,7 @@ function drawCompareBarChart(metrics) {
   ];
 
   const groupWidth = chartW / groups.length;
-  const barWidth = Math.min(20, (groupWidth - 18) / 3);
+  const barWidth = Math.max(3,Math.min(26, (groupWidth - 14) / 3));
 
   groups.forEach((label, gIdx) => {
     const groupCenter = pad.left + groupWidth * gIdx + groupWidth / 2;
@@ -127,7 +132,7 @@ function drawCompareBarChart(metrics) {
       ctx.fillStyle = s.color;
       ctx.fillRect(x, y, barWidth, barH);
 
-      if (val > 0) {
+      if (val > 0 && barWidth >= 15 && groupWidth>=92) {
         ctx.fillStyle = colors.label;
         ctx.font = "600 10px sans-serif";
         ctx.textAlign = "center";
@@ -136,114 +141,6 @@ function drawCompareBarChart(metrics) {
       }
     });
   });
-}
-
-function drawTrendLineChart(partsList, settings, metrics) {
-  const setup = setupCanvas("oeeTrendChart");
-  if (!setup) return;
-  const { ctx, width, height } = setup;
-  const colors = getThemeColors();
-
-  const pad = { top: 22, right: 18, bottom: 32, left: 38 };
-  const chartW = width - pad.left - pad.right;
-  const chartH = height - pad.top - pad.bottom;
-
-  ctx.strokeStyle = colors.grid;
-  ctx.fillStyle = colors.text;
-  ctx.font = "11px sans-serif";
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
-
-  for (let i = 0; i <= 4; i++) {
-    const val = i * 25;
-    const y = pad.top + chartH - (val / 100) * chartH;
-    ctx.beginPath();
-    ctx.moveTo(pad.left, y);
-    ctx.lineTo(pad.left + chartW, y);
-    ctx.stroke();
-    ctx.fillText(`${val}%`, pad.left - 6, y);
-  }
-
-  if (partsList.length === 0) {
-    ctx.fillStyle = colors.text;
-    ctx.font = "13px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("ยังไม่มีข้อมูลชิ้นงาน (กดจำลองเซ็นเซอร์ 1 ➔ 2 ➔ 3)", pad.left + chartW / 2, pad.top + chartH / 2);
-    return;
-  }
-
-  const labels = [];
-  const totalArr = [];
-  const s1Arr = [];
-  const s2Arr = [];
-
-  let cumT1 = 0;
-  let cumT2 = 0;
-  let cumQS1 = 0;
-  let cumQS2 = 0;
-
-  partsList.forEach((p, idx) => {
-    const n = idx + 1;
-    cumT1 += Number(p.t1 || 0);
-    cumT2 += Number(p.t2 || 0);
-    cumQS1 += getPartScoreS1(p);
-    cumQS2 += getPartScoreS2(p);
-
-    const { perfS1: p1, perfS2: p2, perfTotal: pTot } = calculatePerformance(cumT1, cumT2, n, settings, Number(p.manualMinorTotalAtCompletion) || 0);
-
-    const q1Avg = cumQS1 / (n * 100);
-    const q2Avg = cumQS2 / (n * 100);
-    const qTotAvg = (q1Avg + q2Avg) / 2;
-
-    const historicalA = typeof p.availabilityAtCompletion === "number" ? p.availabilityAtCompletion : metrics.availability;
-    labels.push(p.id);
-    totalArr.push(historicalA * pTot * qTotAvg * 100);
-    s1Arr.push(historicalA * p1 * q1Avg * 100);
-    s2Arr.push(historicalA * p2 * q2Avg * 100);
-  });
-
-  const stepX = labels.length > 1 ? chartW / (labels.length - 1) : 0;
-  const getX = (idx) => (labels.length === 1 ? pad.left + chartW / 2 : pad.left + idx * stepX);
-  const getY = (val) => pad.top + chartH - (Math.max(0, Math.min(100, val)) / 100) * chartH;
-
-  ctx.fillStyle = colors.label;
-  ctx.font = "11px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  labels.forEach((lbl, idx) => {
-    if (labels.length <= 10 || idx % Math.ceil(labels.length / 8) === 0 || idx === labels.length - 1) {
-      ctx.fillText(lbl, getX(idx), pad.top + chartH + 10);
-    }
-  });
-
-  const drawSeries = (arr, color, lineWidth) => {
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineWidth = lineWidth;
-
-    if (arr.length > 1) {
-      ctx.beginPath();
-      arr.forEach((v, idx) => {
-        const x = getX(idx);
-        const y = getY(v);
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-    }
-
-    arr.forEach((v, idx) => {
-      const x = getX(idx);
-      const y = getY(v);
-      ctx.beginPath();
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
-      ctx.fill();
-    });
-  };
-
-  drawSeries(s1Arr, "#0ea5e9", 2);
-  drawSeries(s2Arr, "#f59e0b", 2);
-  drawSeries(totalArr, "#22c55e", 3);
 }
 
 function drawStationModalChart(rows, stdTime) {
@@ -331,14 +228,15 @@ export function initChartsAndModal() {
   filter?.addEventListener("change",renderStationModal);
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("resetGuardDialog")?.open)close();});
   document.addEventListener("oee-role-change",close);
-  window.addEventListener("resize",()=>{drawCompareBarChart(latestContext.metrics);drawTrendLineChart(latestContext.partsList,latestContext.settings,latestContext.metrics);if(activeModalStation!==null)renderStationModal();});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)drawCompareBarChart(latestContext.metrics);});
+  new MutationObserver(()=>drawCompareBarChart(latestContext.metrics)).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  window.addEventListener("resize",()=>{drawCompareBarChart(latestContext.metrics);if(activeModalStation!==null)renderStationModal();});
 }
 
 export function updateDashboardCharts(partsList, settings, metrics) {
   latestContext = { partsList, settings, metrics };
 
   drawCompareBarChart(metrics);
-  drawTrendLineChart(partsList, settings, metrics);
 
   if (activeModalStation !== null) {
     renderStationModal();
