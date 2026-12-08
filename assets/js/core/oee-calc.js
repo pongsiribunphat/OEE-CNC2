@@ -1,9 +1,9 @@
 import { rollbackCandidate, rollbackRoot, completionRoot, stationChoices, resumeStationRoot } from "./cycle-rollback.js?v=3.4";
 import { parseBoardSnapshot, parseBoardDone, boardPatch, activeSensor, nextPieceNumber, partKey, recoveryStale, RECOVERY_HEARTBEAT_MS } from "./cycle-recovery.js?v=3.4";
 import { createResetGuard } from "../ui/reset-guard.js";
-import { initWorkspace, renderWorkspace, logEvent } from "../ui/workspace-v8.js";
-import { inspectionState } from "./analytics-v8.js";
-import { buildSheetDetails } from "../ui/sheet-export.js";
+import { initWorkspace, renderWorkspace, logEvent } from "../ui/workspace-v8.js?v=3.8";
+import { inspectionState } from "./analytics-v8.js?v=3.8";
+import { buildSheetDetails } from "../ui/sheet-export.js?v=3.8";
 import { db, ref, set, update, onValue, runTransaction } from "./firebase-config.js";
 import {
   initQC,
@@ -14,8 +14,8 @@ import {
   resetQCSelection,
   openEvidenceModal
 } from "../qc/qc.js";
-import { initChartsAndModal, updateDashboardCharts } from "../ui/charts-detail.js";
-import { initManagerQC, renderManagerQC } from "../qc/manager-qc.js";
+import { initChartsAndModal, updateDashboardCharts } from "../ui/charts-detail.js?v=3.8";
+import { initManagerQC, renderManagerQC } from "../qc/manager-qc.js?v=3.8";
 import { idleStatus, speedLoss, calculatePerformance, summarizeSpeedLoss, activeMinorStopSeconds, totalMinorStopSeconds, minorStopPatch, resumePatch, recordedStationSeconds, calculateAvailability, machineTickPatch, stationElapsedMs } from "./loss-metrics.js";
 
 const rootRef = ref(db, "cnc_oee_project");

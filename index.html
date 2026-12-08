@@ -655,6 +655,7 @@
   <link rel="stylesheet" href="assets/css/showcase-v35.css?v=3.5" />
   <link rel="stylesheet" href="assets/css/polish-v36.css?v=3.6" />
   <link rel="stylesheet" href="assets/css/immersive-v37.css?v=3.7" />
+  <link rel="stylesheet" href="assets/css/spc-v38.css?v=3.8" />
 </head>
 <body>
   <div class="factory-backdrop" aria-hidden="true"></div>
@@ -727,7 +728,7 @@
         <button class="tab-btn" data-target="page-settings">ตั้งค่า</button>
       </div>
 
-      <div class="nav-right">
+      <div class="nav-right"><a href="flow/" class="btn btn-blue btn-sm" style="text-decoration:none" title="Continuous Flow V4.0">Flow V4.0 ↗</a>
         <button type="button" id="v8Bell" class="v8-bell" aria-label="การแจ้งเตือน" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="v8BellCount" hidden>0</span></button><div id="firebaseStatus" class="status-pill">กำลังเชื่อมต่อ...</div>
 
         <button type="button" id="btnOpenRoleGate" class="btn btn-outline-primary btn-sm" title="เปลี่ยนบทบาทผู้ใช้งาน">
@@ -1061,7 +1062,7 @@
         </div>
 
 <article class="card v37-chart-card"><div class="v37-chart-head"><div><span class="eyebrow-label">CYCLE TIME / BENCHMARK</span><h3>เวลาผลิตจริงเทียบมาตรฐาน</h3></div><span class="v8-tag">SEC / PART</span></div><div id="v37CycleChart" class="v37-cycle"></div><div class="v37-chart-legend"><span><i style="background:var(--v37-teal)"></i> เฉลี่ยจริง</span><span><i style="background:var(--v37-amber)"></i> มาตรฐานปัจจุบัน</span></div><p class="card-footnote">เฉลี่ยจากเวลาสถานีที่บันทึก ไม่รวม Minor Stop · เทียบค่ามาตรฐานใน Setting ปัจจุบัน</p></article>
-<article class="card v37-chart-card v37-qc-card"><div class="v37-chart-head"><div><span class="eyebrow-label">QUALITY / INSPECTION</span><h3>สถานะตรวจสอบ QC</h3></div><button type="button" class="btn btn-sm" data-v8-page="page-manager-qc">QC / SPC ↗</button></div><div class="v37-qc-band" id="v37QcBand" role="img" aria-label="สัดส่วนชิ้นผ่าน ไม่ผ่าน และรอตรวจ"></div><div class="v37-qc-legend" id="v37QcLegend"></div><p class="card-footnote" id="v37QcRule">คะแนน Q ในสูตร OEE คงเดิม; ชิ้นรอตรวจจะแยกจากผล QC ที่ยืนยันแล้ว</p></article>
+
 <div class="card v8-pareto"><div class="card-header"><span class="card-title">Pareto · เวลาสูญเสียที่บันทึก</span><span class="v8-tag">SECONDS</span></div><div class="v8-loss-top"><div><small>รวมความสูญเสียที่บันทึก</small><strong id="v8LossTotal">0.00 วิ</strong></div><div><small>สูงสุด</small><strong id="v8LossLargest">—</strong></div></div><div class="v8-pareto-scroll"><svg id="v8Pareto" viewBox="0 0 600 268" role="img" aria-label="กราฟพาเรโตความสูญเสีย"></svg></div><div id="v8LossRows" class="v8-loss-rows"></div><div class="v8-insight"><span>ข้อเสนอแนะ</span><p id="v8LossInsight">ยังไม่มีความสูญเสียที่บันทึก</p></div><p class="card-footnote" id="v8LossCoverage"></p><p class="card-footnote">เฉพาะความสูญเสียที่บันทึกและ Speed Loss ที่เข้าเกณฑ์ ไม่ใช่การแจกแจง OEE ทั้งหมด</p></div></div></section>
 </section>
 <section id="page-machine" class="page-section"><div class="v8-page-head"><div><div class="eyebrow-label">01 / LIVE OPERATIONS</div><h2>ควบคุมการผลิต</h2><p>สถานะเครื่อง · Digital Twin · เวลาและเซ็นเซอร์</p></div><button type="button" class="btn btn-sm" data-factory-jump="digitalTwinSection">Digital Twin ↓</button></div>      <!-- ส่วนที่ 1: แถบสถานะเครื่องจักร -->
@@ -1657,110 +1658,18 @@
          หน้าของผู้จัดการ 3: QC CONTROL CHART (I-MR CHART)
     =========================================== -->
     <section id="page-manager-qc" class="page-section">
-      <div class="page-heading qc-page-header">
-        <div>
-          <h2 class="section-title">Statistical Process Control (I-MR Control Chart)</h2>
-          <p class="section-subtitle">วิเคราะห์เสถียรภาพเวลาการผลิตเทียบกับขอบเขตควบคุม (CL, UCL, LCL) และขอบเขตสเปก (USL, LSL)</p>
-        </div>
-
-        <div class="nav-tabs">
-          <button type="button" class="tab-btn active" data-qc-station="S1">Station 1</button>
-          <button type="button" class="tab-btn" data-qc-station="S2">Station 2</button>
-          <button type="button" class="tab-btn" data-qc-station="TOTAL">รวมทั้งสายการผลิต</button>
-        </div>
+      <div class="spc-hero">
+        <div><div class="eyebrow-label">QUALITY LAB / STATISTICAL PROCESS CONTROL</div><h2>Process intelligence<span>.</span></h2><p>วิเคราะห์เวลาผลิต T1 / T2 จากชิ้นงานที่บันทึกจริง เทียบกับ USL และ LSL ของแต่ละสถานี</p></div>
+        <button type="button" class="btn btn-sm" data-v8-page="page-settings">ตั้งค่าสเปก ↗</button>
       </div>
-
-<div class="card v8-qc-card"><div class="card-header"><span class="card-title">Inspection status</span><span class="v8-tag">CONFIRMED QC</span></div><div class="v8-qc-summary" id="v8MgrSummary"><div class="v8-qstat"><small>ทั้งหมด</small><strong id="v8MgrTotal">0</strong></div><div class="v8-qstat pending"><small>รอตรวจ</small><strong id="v8MgrPending">0</strong></div><div class="v8-qstat passed"><small>ผ่าน</small><strong id="v8MgrPass">0</strong></div><div class="v8-qstat failed"><small>ไม่ผ่าน</small><strong id="v8MgrFail">0</strong></div></div><div class="v8-qtrack"><div id="v8MgrPassBar" class="pass"></div><div id="v8MgrFailBar" class="fail"></div><div id="v8MgrPendingBar" class="pending"></div></div><p class="v8-meta" id="v8MgrRule">เกณฑ์ผ่าน: ทั้งสองสถานี ≥ 90%</p><div class="v8-toolbar"><label>กรองชิ้นงาน <select id="v8QcFilter"><option value="all">ทั้งหมด</option><option value="pending">รอตรวจ</option><option value="pass">ผ่าน</option><option value="fail">ไม่ผ่าน</option></select></label><span id="v8QcShown" class="v8-meta"></span></div><div class="table-wrap v8-qc-table"><table><thead><tr><th>ชิ้นงาน</th><th>สถานะ</th><th>Q S1 / S2</th><th>โปรแกรมเสนอ S1 / S2</th><th>ผลยืนยันเฉลี่ย</th><th>หลักฐาน</th></tr></thead><tbody id="v8QcRows"></tbody></table></div><p class="card-footnote">สถานะผ่าน/ไม่ผ่านเป็นเกณฑ์แยกจากสูตร Q ของ OEE เดิม; ชิ้นงานที่ยังไม่ตรวจไม่ถูกนับว่าผ่าน</p></div>
-      <div class="grid-3" style="margin-bottom: 16px;">
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title text-green">ขอบเขตควบคุม (Control Limits)</span>
-          </div>
-          <div class="apq-row">
-            <div class="apq-item"><span>LCL (-3σ)</span><strong id="qcStatLCL" class="text-amber">-</strong></div>
-            <div class="apq-item"><span>CL (ค่าเฉลี่ย)</span><strong id="qcStatCL" class="text-green">-</strong></div>
-            <div class="apq-item"><span>UCL (+3σ)</span><strong id="qcStatUCL" class="text-amber">-</strong></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title text-red">ขอบเขตสเปก (Spec Limits)</span>
-          </div>
-          <div class="apq-row">
-            <div class="apq-item"><span>LSL (ต่ำสุด)</span><strong id="qcStatLSL" class="text-red">-</strong></div>
-            <div class="apq-item"><span>USL (สูงสุด)</span><strong id="qcStatUSL" class="text-red">-</strong></div>
-            <div class="apq-item"><span>MR̄ / UCL_MR</span><strong><span id="qcStatMrBar">-</span> / <span id="qcStatUclMr">-</span></strong></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title text-primary">ความสามารถกระบวนการ (Capability)</span>
-          </div>
-          <div class="apq-row">
-            <div class="apq-item"><span>Cp</span><strong id="qcStatCp">-</strong></div>
-            <div class="apq-item"><span>Cpk (เป้า ≥ 1.33)</span><strong id="qcStatCpk">-</strong></div>
-          </div>
-          <div id="qcStatOutCount" class="card-footnote" style="margin-top: 8px;">
-            หลุดสเปก (USL/LSL): 0 ชิ้น | หลุดควบคุม (UCL/LCL): 0 ชิ้น
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style="margin-bottom: 16px;">
-        <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
-          <span id="mgrQcChartTitle" class="card-title">I-Chart (Individual Control Chart): เวลาผลิต Station 1</span>
-          <span id="mgrQcSpecBadge" class="std-badge">สเปกที่ตั้งไว้: LSL = 8 วิ | USL = 12 วิ</span>
-        </div>
-        <div class="chart-legend" style="flex-wrap: wrap;">
-          <span><i style="background:#0ea5e9;"></i> เวลาผลิตจริงรายชิ้น</span>
-          <span><i style="background:#22c55e;"></i> CL (ค่าเฉลี่ย)</span>
-          <span><i style="background:#f59e0b;"></i> UCL / LCL (±3σ)</span>
-          <span><i style="background:#ef4444;"></i> USL / LSL (สเปกที่ตั้งค่า)</span>
-        </div>
-        <div class="chart-box-tall">
-          <canvas id="mgrIChartCanvas"></canvas>
-        </div>
-      </div>
-
-      <div class="card" style="margin-bottom: 16px;">
-        <div class="card-header">
-          <span class="card-title">MR-Chart (Moving Range Chart): ความแปรปรวนระหว่างชิ้นที่ติดกัน</span>
-        </div>
-        <div class="chart-legend">
-          <span><i style="background:#a855f7;"></i> ค่า Moving Range (|xᵢ - xᵢ₋₁|)</span>
-          <span><i style="background:#22c55e;"></i> MR̄ (ค่าเฉลี่ย MR)</span>
-          <span><i style="background:#f59e0b;"></i> UCL_MR (3.267 × MR̄)</span>
-        </div>
-        <div class="chart-box">
-          <canvas id="mgrMRChartCanvas"></canvas>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">ตารางตรวจสอบสถานะ Control Chart รายชิ้น</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>รหัสชิ้นงาน</th>
-                <th>เวลาที่บันทึก</th>
-                <th>เวลาผลิตจริง</th>
-                <th>Moving Range (MR)</th>
-                <th>ช่วงสเปก (LSL - USL)</th>
-                <th>ช่วงควบคุม (LCL - UCL)</th>
-                <th>สถานะทางสถิติ</th>
-              </tr>
-            </thead>
-            <tbody id="mgrQcTableBody">
-              <tr><td colspan="7" class="empty-cell">ยังไม่มีข้อมูลชิ้นงานสำหรับสร้าง Control Chart</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <div id="spcOverview" class="spc-overview" aria-label="ภาพรวมความสามารถกระบวนการ"></div>
+      <div class="spc-toolbar"><div class="spc-tabs" role="group" aria-label="เลือกสถานี"><button type="button" class="tab-btn active" data-qc-station="BOTH" aria-pressed="true">ทั้ง 2 สถานี</button><button type="button" class="tab-btn" data-qc-station="S1" aria-pressed="false">Station 1</button><button type="button" class="tab-btn" data-qc-station="S2" aria-pressed="false">Station 2</button><button type="button" class="tab-btn" data-qc-station="TOTAL" aria-pressed="false">T1 + T2</button></div><label class="spc-range">ช่วงชิ้นงาน <select id="spcRange"><option value="all">ทั้งหมด</option><option value="30">ล่าสุด 30</option><option value="60">ล่าสุด 60</option><option value="100">ล่าสุด 100</option></select></label></div>
+      <p class="spc-explain" id="spcRangeNote"></p>
+      <div id="spcPanels" class="spc-panels"></div>
+      <details class="card spc-help"><summary>วิธีคำนวณและการอ่านกราฟ <span>สูตร SPC ↘</span></summary><div class="spc-formula-grid"><div><strong>Within variation (I-MR)</strong><p>MR = |Xᵢ − Xᵢ₋₁|<br>σwithin = MR̄ / 1.128<br>CL = X̄; UCL / LCL = X̄ ± 3σwithin<br>UCL(MR) = 3.267 × MR̄; LCL(MR) = 0</p></div><div><strong>Process capability</strong><p>Cp = (USL − LSL) / (6σwithin)<br>Cpu = (USL − X̄) / (3σwithin)<br>Cpl = (X̄ − LSL) / (3σwithin)<br>Cpk = min(Cpu, Cpl)</p></div><div><strong>Overall performance</strong><p>s = √[Σ(Xᵢ − X̄)² / (n − 1)]<br>Pp = (USL − LSL) / (6s)<br>Ppk = min[(USL − X̄)/(3s), (X̄ − LSL)/(3s)]</p></div></div><p class="card-footnote">USL/LSL มาจาก Setting ที่บันทึกอยู่ ไม่ใช่ UCL/LCL ซึ่งคำนวณจากข้อมูลจริง · ค่า Cp/Cpk และ Pp/Ppk เป็นค่าประมาณ ไม่ยืนยันความสามารถหากกระบวนการยังไม่นิ่งหรือการแจกแจงไม่เหมาะสม · เกณฑ์ 20 ชิ้นเป็นเกณฑ์เตือนข้อมูลน้อยของระบบ ไม่ใช่ข้อรับรองทางสถิติ</p></details>
+      <details class="spc-inspection"><summary><span><span class="eyebrow-label">VISION QC / EVIDENCE</span><strong>ผลตรวจภาพและหลักฐาน QC</strong></span><span>เปิดตาราง ↓</span></summary>
+      <div class="card v8-qc-card"><div class="card-header"><span class="card-title">Inspection status</span><span class="v8-tag">CONFIRMED QC</span></div><div class="v8-qc-summary" id="v8MgrSummary"><div class="v8-qstat"><small>ทั้งหมด</small><strong id="v8MgrTotal">0</strong></div><div class="v8-qstat pending"><small>รอตรวจ</small><strong id="v8MgrPending">0</strong></div><div class="v8-qstat passed"><small>ผ่าน</small><strong id="v8MgrPass">0</strong></div><div class="v8-qstat failed"><small>ไม่ผ่าน</small><strong id="v8MgrFail">0</strong></div></div><div class="v8-qtrack"><div id="v8MgrPassBar" class="pass"></div><div id="v8MgrFailBar" class="fail"></div><div id="v8MgrPendingBar" class="pending"></div></div><p class="v8-meta" id="v8MgrRule">เกณฑ์ผ่าน: ทั้งสองสถานี ≥ 90%</p><div class="v8-toolbar"><label>กรองชิ้นงาน <select id="v8QcFilter"><option value="all">ทั้งหมด</option><option value="pending">รอตรวจ</option><option value="pass">ผ่าน</option><option value="fail">ไม่ผ่าน</option></select></label><span id="v8QcShown" class="v8-meta"></span></div><div class="table-wrap v8-qc-table"><table><thead><tr><th>ชิ้นงาน</th><th>สถานะ</th><th>Q S1 / S2</th><th>โปรแกรมเสนอ S1 / S2</th><th>ผลยืนยันเฉลี่ย</th><th>หลักฐาน</th></tr></thead><tbody id="v8QcRows"></tbody></table></div><p class="card-footnote">สถานะผ่าน/ไม่ผ่านเป็นเกณฑ์แยกจากสูตร Q ของ OEE เดิม; ชิ้นงานที่ยังไม่ตรวจไม่ถูกนับว่าผ่าน</p></div>
+      </details>
     </section>
 
   </main>
@@ -2488,10 +2397,10 @@
     })();
   </script>
 
-  <script type="module" src="assets/js/core/oee-calc.js?v=3.4"></script>
+  <script type="module" src="assets/js/core/oee-calc.js?v=3.8"></script>
   <script src="assets/js/ui/factory-ui.js" defer></script>
   <script src="assets/js/twin/twin-v6.js" defer></script>
-  <script type="module" src="assets/js/twin/twin3d.js?v=3.7"></script>
+  <script type="module" src="assets/js/twin/twin3d.js?v=3.7.1"></script>
   <script type="module" src="assets/js/ui/collection-v35.js?v=3.6"></script>
   <script type="module" src="assets/js/ui/immersive-v37.js?v=3.7"></script>
 </body>

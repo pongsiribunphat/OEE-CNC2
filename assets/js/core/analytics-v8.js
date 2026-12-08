@@ -1,3 +1,4 @@
+import {spcStats} from './spc-metrics.js?v=3.8';
 // Pure analytics helpers. No database or DOM dependencies.
 const number=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
 const nonnegative=v=>Math.max(0,number(v)??0);
@@ -16,4 +17,4 @@ export function lossAnalysis(machine,parts,minor){
   const rows=[{name:'Speed Loss',seconds:speed1+speed2,color:'#d39c52',advice:'ตรวจสอบเวลาผลิตจริงและเงื่อนไขงานของสถานีที่ทำงานช้า'},{name:'Minor Stop',seconds:nonnegative(minor),color:'#2698b6',advice:'ดูสาเหตุที่บันทึกตอนกดหยุด เช่น ชิ้นงานติดขัด หรือเซ็นเซอร์'},{name:'Breakdown',seconds:nonnegative(machine.breakdownSeconds),color:'#ce6669',advice:'ตรวจสอบช่วงที่ระบบรอเกินเกณฑ์ Breakdown และยืนยันสาเหตุจริง'},{name:'Setup',seconds:nonnegative(machine.setupSeconds),color:'#8194aa',advice:'ตรวจสอบช่วงรอหรือเตรียมชิ้นงานเพื่อลดเวลาที่เกินเกณฑ์ Setup'}].sort((a,b)=>b.seconds-a.seconds);
   const total=rows.reduce((s,r)=>s+r.seconds,0);let cumulative=0;rows.forEach(r=>{r.percent=total?100*r.seconds/total:0;cumulative+=r.percent;r.cumulative=cumulative;});return {rows,total,speed1,speed2,missing};
 }
-export function capability(values,lsl,usl){const n=values.length;if(n<20||values.some(v=>!Number.isFinite(v))||!Number.isFinite(lsl)||!Number.isFinite(usl)||usl<=lsl)return null;const mean=values.reduce((a,b)=>a+b,0)/n;let mr=0;for(let i=1;i<n;i++)mr+=Math.abs(values[i]-values[i-1]);const sigma=mr/(n-1)/1.128;if(!(sigma>0))return null;return Math.min((usl-mean)/(3*sigma),(mean-lsl)/(3*sigma));}
+export function capability(values,lsl,usl){const s=spcStats(values.map(value=>({value})),lsl,usl);return s.preliminary?null:s.cpk;}

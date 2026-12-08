@@ -1,0 +1,40 @@
+/* V7 QC only. Uses V6's theme variables; no changes to Digital Twin or machine control. */
+.vision-panel,.vision-final{margin:14px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-subtle);min-width:0}
+.vision-panel [hidden],.vision-final [hidden]{display:none!important}
+.vision-head,.vision-average{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vision-head h3{font-size:1.15rem;margin:3px 0 0;color:var(--text-main)}
+.vision-overline{font-family:var(--font-mono);font-size:.68rem;font-weight:700;letter-spacing:.12em;color:var(--primary)}
+.vision-beta,.vision-local{font-size:.67rem;color:var(--primary);background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:999px;padding:4px 8px;white-space:nowrap}
+.vision-muted,.vision-caption{font-size:.79rem;color:var(--text-muted);line-height:1.6;margin:8px 0}
+.vision-upload-actions,.vision-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.vision-upload-actions>.btn{flex:1;min-height:44px;justify-content:center}
+.vision-actions>.btn{min-height:40px;flex:1;justify-content:center}
+.vision-drop{min-height:100px;padding:14px}
+.vision-status{margin:12px 0;padding:10px 12px;border-left:3px solid var(--primary);border-radius:5px;background:var(--bg-subtle);font-size:.82rem;line-height:1.6;overflow-wrap:anywhere}
+.vision-status[data-state="warn"]{border-color:var(--amber)}.vision-status[data-state="ok"]{border-color:var(--green)}
+#visionResultCanvas,#visionAlignCanvas{display:block;width:100%;height:auto;background:#18212b;border:1px solid var(--border-color);border-radius:8px;max-width:100%}
+#visionAlignCanvas{cursor:crosshair;touch-action:manipulation}
+.vision-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.72rem;color:var(--text-muted);margin:7px 0 12px}
+.vision-result-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.vision-stat{border:1px solid var(--border-color);background:var(--bg-card);padding:12px;border-radius:9px;min-width:0}
+.vision-stat small{font-family:var(--font-mono);font-size:.65rem;letter-spacing:.02em;color:var(--text-muted);display:block;overflow-wrap:anywhere}
+.vision-stat strong,.vision-average strong{display:block;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:1.8rem;margin:4px 0;color:var(--primary)}
+.vision-stat span{font-size:.72rem;color:var(--text-muted);line-height:1.5;display:block;margin-top:7px}
+.vision-track{height:5px;border-radius:9px;background:var(--border-color);overflow:hidden}
+.vision-track i{display:block;height:100%;background:var(--primary);transition:width .45s ease;width:0}
+.vision-average{padding:10px 0;border-bottom:1px solid var(--border-color);margin-bottom:10px;font-size:.83rem}
+.vision-average strong{font-size:1.45rem}
+.vision-disclaimer{border-top:1px solid var(--border-color);padding-top:8px}
+.vision-score-input{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.vision-score-input input{min-width:0;width:80px;max-width:100%;min-height:44px;font-family:var(--font-mono);font-size:1.1rem}
+.vision-score-input .badge{font-size:.73rem}
+.vision-confirm{display:flex!important;align-items:center;gap:9px;min-height:42px;cursor:pointer;font-size:.84rem}
+.vision-confirm input{width:20px!important;height:20px;flex:none;accent-color:var(--primary)}
+#page-qc button:disabled{opacity:.5;cursor:not-allowed}
+#page-qc .vision-score-input label{font-size:.83rem}
+@media(max-width:480px){.vision-panel,.vision-final{padding:11px}.vision-stat{padding:9px}.vision-stat strong{font-size:1.55rem}.vision-result-grid{gap:7px}.vision-upload-actions>.btn,.vision-actions>.btn{min-height:44px}.vision-score-input input{width:70px}}
+@media(max-width:350px){.vision-result-grid{grid-template-columns:1fr}.vision-score-input input{width:100px}}
+@media(prefers-reduced-motion:reduce){.vision-track i{transition:none}}
+/* A missing pattern is a proposed zero, not a camera or upload failure. */
+.vision-stat.vision-missing{border-color:var(--amber);background:var(--bg-subtle)}
+.vision-stat.vision-missing strong{color:var(--amber)}

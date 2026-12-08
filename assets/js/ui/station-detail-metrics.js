@@ -1,11 +1,12 @@
+import {stationSpc,stationSpec} from '../core/spc-metrics.js?v=3.8';
 /* Read-only station detail calculations. Main OEE calculations remain unchanged. */
-import {inspectionState, capability} from '../core/analytics-v8.js';
+import {inspectionState} from '../core/analytics-v8.js';
 import {calculatePerformance} from '../core/loss-metrics.js';
 const num=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
 const nonneg=v=>{const n=num(v);return n!=null&&n>=0?n:null;};
 export function stationDetails(parts,settings,metrics,station){
-  const s1=station===1, std=nonneg(settings['stdS'+station]), lsl=num(settings['lslS'+station]), usl=num(settings['uslS'+station]);
-  const specValid=lsl!=null&&usl!=null&&usl>lsl;
+  const s1=station===1, std=nonneg(settings['stdS'+station]), specLimits=stationSpec(settings,station),{lsl,usl}=specLimits;
+  const specValid=specLimits.valid;
   const threshold=Number(settings.qcPassThreshold??90);
   const allowance=nonneg(settings.speedLossThreshold);
   const rows=parts.map(p=>{
@@ -30,11 +31,12 @@ export function stationDetails(parts,settings,metrics,station){
   const counts={pending:0,pass:0,fail:0};rows.forEach(r=>counts[r.status]++);
   const speedRows=rows.filter(r=>r.speed!=null),loss=speedRows.reduce((sum,r)=>sum+r.speed,0);
   const totalMinor=nonneg(metrics.minorStopSeconds), allStd=Number(settings.stdS1)+Number(settings.stdS2);
+  const spc=stationSpc(parts,settings,station);
   return {rows,std,lsl,usl,allowance,threshold,specValid,counts,checked:counts.pass+counts.fail,
     total,avg:times.length?total/times.length:null,min:times.length?Math.min(...times):null,max:times.length?Math.max(...times):null,
     knownTimes:times.length,speedKnown:speedRows.length,speedCount:speedRows.filter(r=>r.speed>0).length,loss:speedRows.length?loss:null,
     specOut:rows.filter(r=>r.spec==='out').length,specKnown:rows.filter(r=>r.spec!=='unknown').length,
-    cpk:capability(rows.map(r=>r.actual??NaN),lsl??NaN,usl??NaN),minorShare:totalMinor!=null&&allStd>0&&std!=null?totalMinor*std/allStd:null,
+    cpk:spc.preliminary?null:spc.cpk,minorShare:totalMinor!=null&&allStd>0&&std!=null?totalMinor*std/allStd:null,
     qcAvg:counts.pass+counts.fail?rows.reduce((sum,r)=>sum+(r.q??0),0)/(counts.pass+counts.fail):null};
 }
 export function filterStationRows(rows,filter){

@@ -139,3 +139,25 @@
 - ยังไม่ได้ Verify/Upload ด้วย Arduino IDE จริง, ทดสอบบนเครื่องจริง, Firebase/Sheets จริง หรือ deploy Vercel. HTTP navigation ถูกจำกัดในสภาพแวดล้อมการทดสอบ
 
 ประวัติ V3.3: docs/history/V3.3-README.md
+
+
+## V3.7.1 - Moving Gantry / 3D only
+
+- Station 1 และ Station 2: ชุดโครงตั้งและชุดหัวปากกาเลื่อนหน้า-หลังพร้อมกันบนฐานคงที่ ตัดก้านคู่และแผ่นปลายที่ยื่นจาก carriage ออก
+- แกนขวางและแนวขึ้นลงยังใช้ภาพจำลองกลไก stepper เดิม ป้าย Station ตามชุดโครงที่เลื่อน ชิ้นงานนิ่งเมื่อวาด
+- คงตัวดัน ตัวกั้น เซ็นเซอร์ ตำแหน่งและลำดับการส่งชิ้นงานเดิม การเคลื่อนที่ทั้งหมดเป็นภาพจำลองจากสถานะ/เวลา ไม่ได้อ่าน encoder หรือสั่งมอเตอร์จริง ขนาด/ระยะเป็น scene units ไม่ใช่ CAD
+- ใช้ Arduino V3.4 เดิม ไม่แก้ระบบ OEE, Firebase, QC, Sheets, 2D หรือ Dashboard
+- อัปเดตจาก V3.7 โดยสำรองก่อน แตก Web Update Only ลงใน OEE3 เดิม (รักษา .git) และ Ctrl+F5
+- ทดสอบด้วย Node ทั้งสองสถานีและเปรียบเทียบค่า frame เดิม; Chromium offline Canvas 3D ทดสอบการแสดงผล สลับธีม มุมกล้อง และ dialog รวมถึง viewport มือถือ ไม่ได้ทดสอบบน WebGL/เครื่องจริง
+
+## V3.8 - SPC Quality Lab (update from V3.7.1)
+
+- สำรอง V3.7.1 ก่อน แล้วแตก `OEE3-V3.8-Web-Update-Only.zip` วางทับ root โปรเจกต์ OEE3 เดิม หรือใช้ ZIP Website Full ในโฟลเดอร์ทดสอบ (รักษา .git และ firebase-config.js ของคุณไว้) กด Ctrl+F5. Arduino V3.4 เดิม ไม่ต้องอัปโหลด
+- นำการ์ดสถานะตรวจ QC ที่ซ้ำด้านล่าง Dashboard ออก แต่ยังเก็บ QC coverage ด้านบนและตารางผลตรวจภาพ/หลักฐานใน QC/SPC ไว้
+- QC/SPC ใหม่เริ่มต้นแสดงทั้งสอง Station; เลือก S1, S2, T1+T2 และช่วงล่าสุด 30/60/100 หรือทั้งหมดได้ แต่ละสถานีมี Individuals, Moving Range, Histogram และกราฟ Cp/Cpk/Pp/Ppk. กราฟ I/MR แสดงสูงสุด 120 ชิ้นล่าสุดและตารางสูงสุด 100 ชิ้นล่าสุดในช่วงที่เลือก; สถิติและ histogram ใช้ข้อมูลทั้งช่วง
+- ใช้เวลาผลิตจริง t1/t2 หน่วยวินาทีของชิ้นงานที่บันทึกใน Firebase. ไม่ใช้ Q% เป็นเวลาผลิต ไม่เอา Minor Stop มาบวกเวลา SPC. LSL/USL/Target อ่านจาก Setting ปัจจุบันของสถานีนั้น การเปลี่ยนสเปกมีผลกับการประเมินข้อมูลเดิมทั้งหมด (ไม่ได้เก็บ snapshot สเปกประวัติ). T1+T2 ใช้ผลบวกของ LSL/USL สองสถานีเพื่อประเมินเวลารวมเท่านั้น ไม่ได้ยืนยันว่าทั้งสองสถานีผ่านสเปก
+- เรียงตามรหัส Pxxx ตามลำดับการผลิต; เวลาที่หาย/ไม่ถูกต้องไม่นับเป็น 0; MR ไม่ข้ามช่องข้อมูลหรือเลขชิ้นที่ขาด. I-MR: sigma within = MRbar/1.128, I limits = mean +/- 3sigma, MR limits = 0 / 3.267 MRbar. LCL ของ I-Chart แสดงค่าทางสถิติจริงแม้ติดลบ. Cp/Cpk ใช้ sigma within; Pp/Ppk ใช้ sample SD (n-1); ค่า Cpk/Ppk ติดลบได้เมื่อค่าเฉลี่ยหลุดสเปก. ถ้า sigma = 0 หรือข้อมูลไม่พอ ให้เว้นดัชนีที่คำนวณไม่ได้. น้อยกว่า 20 ชิ้นหรือ 19 MR แสดงว่าเป็นผลเบื้องต้น (เกณฑ์เตือนของเว็บ ไม่ใช่ข้อรับรองความเพียงพอทางสถิติ); แม้มีมากกว่า 20 ต้องตรวจความนิ่ง ความเป็นอิสระ และรูปการแจกแจงก่อนสรุป capability. ตรวจเฉพาะการหลุดเส้น 3-sigma ไม่ใช่กฎ SPC ทุกชนิด. 1.33 เป็นค่าอ้างอิงทั่วไป ไม่ใช่เกณฑ์ QC ภาพ
+- โมดูล SPC ใหม่ใช้สูตรเดียวกันสำหรับหน้าหลัก SPC, Cpk ในรายละเอียด Station, การแจ้งเตือน Cpk และส่วน SPC ใน payload Google Sheets เดิม. ไม่เปลี่ยน schema/การซิงค์, Apps Script, สูตร OEE/A/P/Q, timer, Minor Stop, Cycle Recovery, Vision engine, 2D, 3D หรือ Firebase config. ไฟล์ oee-calc.js เปลี่ยนเฉพาะ import URL เพื่อให้เบราว์เซอร์โหลดโมดูลใหม่
+- ทดสอบ Node เทียบสูตรจากชุดตัวเลขที่ทราบผล, สเปกต่างกันสองสถานี, สเปกเปลี่ยน, ลำดับชิ้นงาน, missing/zero/negative/invalid, กรณีข้อมูลไม่พอ และความสอดคล้องของ exporter. ทดสอบ Chromium offline กับ Firebase mock ผ่าน: 8 กราฟสองสถานี, เปลี่ยนสเปก, filter สถานี/ช่วง, ตาราง QC, หน้าต่างพับ, Dashboard ไม่มีการ์ดซ้ำ, ธีมและ viewport มือถือ. ยังไม่ได้ทดสอบกับ Firebase/Sheets/Arduino จริงหรือ deploy Vercel. รูปตัวอย่างใช้ข้อมูลสมมติเท่านั้น
+
+อ้างอิงสูตร: NIST Engineering Statistics Handbook, Individuals Control Charts และ Process Capability (https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc322.htm ; https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm).

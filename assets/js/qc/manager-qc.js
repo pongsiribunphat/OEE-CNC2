@@ -1,398 +1,78 @@
-// =========================================================
-// โมดูล QC Control Chart (I-MR Chart) & Process Capability (Cp, Cpk)
-// =========================================================
-
-let activeQcStation = "S1"; // "S1" | "S2" | "TOTAL"
-
-export function initManagerQC(onStationChange) {
-  const buttons = document.querySelectorAll("[data-qc-station]");
-  buttons.forEach(btn => {
-    btn.addEventListener("click", () => {
-      buttons.forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeQcStation = btn.dataset.qcStation;
-      if (typeof onStationChange === "function") onStationChange();
-    });
-  });
+import {sortProduction,stationSpc,MIN_CAPABILITY_SAMPLE} from '../core/spc-metrics.js?v=3.8';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toFixed(d), sec=v=>v==null?'—':`${fmt(v)} s`, pct=v=>v==null?'—':`${fmt(v,1)}%`;
+const name=s=>s===0?'T1 + T2':`Station ${s}`;
+const color={data:'var(--spc-teal)',range:'var(--spc-blue)',spec:'var(--spc-red)',control:'var(--spc-amber)',mean:'var(--spc-green)',target:'var(--spc-blue)'};
+let active='BOTH',range='all',lastKey='',lastArgs=null,bound=false;
+export function initManagerQC(onStationChange){
+ if(bound)return;bound=true;
+ for(const b of document.querySelectorAll('[data-qc-station]'))b.addEventListener('click',()=>{active=b.dataset.qcStation;for(const x of document.querySelectorAll('[data-qc-station]')){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));}lastKey='';if(lastArgs)renderManagerQC(...lastArgs);else onStationChange?.();});
+ $('spcRange')?.addEventListener('change',e=>{range=e.target.value;lastKey='';if(lastArgs)renderManagerQC(...lastArgs);});
 }
-
-export function renderManagerQC(partsList, settings) {
-  const stationTitleEl = document.getElementById("mgrQcChartTitle");
-  const specBadgeEl = document.getElementById("mgrQcSpecBadge");
-  if (!stationTitleEl) return;
-
-  // 1. ดึงข้อมูลเวลา (x) และค่า USL / LSL ตาม Station ที่เลือก
-  let values = [];
-  let labels = [];
-  let usl = 12;
-  let lsl = 8;
-  let stationLabel = "Station 1";
-
-  const lsl1 = Number(settings.lslS1 ?? 8);
-  const usl1 = Number(settings.uslS1 ?? 12);
-  const lsl2 = Number(settings.lslS2 ?? 10);
-  const usl2 = Number(settings.uslS2 ?? 14);
-
-  if (activeQcStation === "S1") {
-    stationLabel = "Station 1";
-    lsl = lsl1;
-    usl = usl1;
-    values = partsList.map(p => Number(p.t1 || 0));
-  } else if (activeQcStation === "S2") {
-    stationLabel = "Station 2";
-    lsl = lsl2;
-    usl = usl2;
-    values = partsList.map(p => Number(p.t2 || 0));
-  } else {
-    stationLabel = "รวมทั้งสายการผลิต (S1 + S2)";
-    lsl = Number((lsl1 + lsl2).toFixed(2));
-    usl = Number((usl1 + usl2).toFixed(2));
-    values = partsList.map(p => Number(p.t1 || 0) + Number(p.t2 || 0));
-  }
-  labels = partsList.map(p => p.id);
-
-  stationTitleEl.textContent = `I-Chart (Individual Control Chart): เวลาผลิต ${stationLabel}`;
-  specBadgeEl.textContent = `สเปกที่ตั้งไว้: LSL = ${lsl} วิ | USL = ${usl} วิ`;
-
-  // 2. คำนวณค่าทางสถิติ SPC สำหรับ I-MR Chart (d2 = 1.128, D4 = 3.267)
-  const n = values.length;
-  let cl = 0, mrBar = 0, sigma = 0, ucl = 0, lcl = 0, uclMr = 0;
-  let cp = 0, cpk = 0, outOfSpecCount = 0, outOfControlCount = 0;
-  const movingRanges = [null]; // ชิ้นแรกไม่มี MR
-
-  if (n > 0) {
-    cl = values.reduce((a, b) => a + b, 0) / n;
-    for (let i = 1; i < n; i++) {
-      movingRanges.push(Math.abs(values[i] - values[i - 1]));
-    }
-    if (n >= 2) {
-      const validMrs = movingRanges.slice(1);
-      mrBar = validMrs.reduce((a, b) => a + b, 0) / validMrs.length;
-      sigma = mrBar / 1.128; // ค่าคงที่ d2 สำหรับ n=2
-      ucl = cl + 3 * sigma;
-      lcl = Math.max(0, cl - 3 * sigma);
-      uclMr = 3.267 * mrBar; // ค่าคงที่ D4 สำหรับ n=2
-    } else {
-      ucl = usl;
-      lcl = lsl;
-    }
-
-    if (sigma > 0) {
-      cp = (usl - lsl) / (6 * sigma);
-      const cpu = (usl - cl) / (3 * sigma);
-      const cpl = (cl - lsl) / (3 * sigma);
-      cpk = Math.min(cpu, cpl);
-    }
-
-    values.forEach(v => {
-      if (v > usl || v < lsl) outOfSpecCount++;
-      if (n >= 2 && (v > ucl || v < lcl)) outOfControlCount++;
-    });
-  }
-
-  // 3. อัปเดตการ์ดตัวเลข KPI ทั้งหมด
-  document.getElementById("qcStatCL").textContent = n > 0 ? `${cl.toFixed(2)} วิ` : "-";
-  document.getElementById("qcStatUCL").textContent = n >= 2 ? `${ucl.toFixed(2)} วิ` : "-";
-  document.getElementById("qcStatLCL").textContent = n >= 2 ? `${lcl.toFixed(2)} วิ` : "-";
-  document.getElementById("qcStatUSL").textContent = `${usl.toFixed(2)} วิ`;
-  document.getElementById("qcStatLSL").textContent = `${lsl.toFixed(2)} วิ`;
-
-  document.getElementById("qcStatCp").textContent = (n >= 2 && sigma > 0) ? cp.toFixed(2) : "-";
-  const cpkEl = document.getElementById("qcStatCpk");
-  if (n >= 2 && sigma > 0) {
-    cpkEl.textContent = cpk.toFixed(2);
-    cpkEl.className = cpk >= 1.33 ? "text-green" : (cpk >= 1.0 ? "text-amber" : "text-red");
-  } else {
-    cpkEl.textContent = "-";
-    cpkEl.className = "";
-  }
-
-  document.getElementById("qcStatMrBar").textContent = n >= 2 ? `${mrBar.toFixed(2)} วิ` : "-";
-  document.getElementById("qcStatUclMr").textContent = n >= 2 ? `${uclMr.toFixed(2)} วิ` : "-";
-  document.getElementById("qcStatOutCount").textContent =
-    `หลุดสเปก (USL/LSL): ${outOfSpecCount} ชิ้น | หลุดควบคุม (UCL/LCL): ${outOfControlCount} ชิ้น`;
-
-  // 4. วาดกราฟ I-Chart และ MR-Chart
-  drawIChart("mgrIChartCanvas", labels, values, { cl, ucl, lcl, usl, lsl, hasControlLimits: n >= 2 });
-  drawMRChart("mgrMRChartCanvas", labels, movingRanges, { mrBar, uclMr, hasData: n >= 2 });
-
-  // 5. อัปเดตตารางสรุปรายชิ้น
-  const tbody = document.getElementById("mgrQcTableBody");
-  if (n === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-cell">ยังไม่มีข้อมูลชิ้นงานสำหรับสร้าง Control Chart</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = partsList.slice().reverse().map((p, revIdx) => {
-    const origIdx = n - 1 - revIdx;
-    const val = values[origIdx];
-    const mr = movingRanges[origIdx];
-
-    const isOutSpec = val > usl || val < lsl;
-    const isOutCtrl = n >= 2 && (val > ucl || val < lcl);
-
-    let statusBadge = `<span class="badge badge-100">ปกติ (In-Control)</span>`;
-    if (isOutSpec) {
-      statusBadge = `<span class="badge badge-0">⚠️ หลุดสเปก (Out of Spec)</span>`;
-    } else if (isOutCtrl) {
-      statusBadge = `<span class="badge badge-25">⚡ หลุดขอบเขตควบคุม (UCL/LCL)</span>`;
-    }
-
-    return `
-      <tr>
-        <td><strong>${p.id}</strong></td>
-        <td>${p.createdAt || "-"}</td>
-        <td><strong>${val.toFixed(2)} วิ</strong></td>
-        <td>${mr !== null ? mr.toFixed(2) + " วิ" : "-"}</td>
-        <td>${lsl.toFixed(1)} - ${usl.toFixed(1)} วิ</td>
-        <td>${n >= 2 ? lcl.toFixed(2) + " - " + ucl.toFixed(2) + " วิ" : "-"}</td>
-        <td>${statusBadge}</td>
-      </tr>
-    `;
-  }).join("");
+const svg=(label,body,w=680,h=258)=>`<svg class="spc-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+const empty=msg=>`<div class="spc-empty">${esc(msg)}</div>`;
+const limit=(value,label,stroke,dash='')=>({value,label,stroke,dash});
+function bounds(vals){const a=vals.filter(v=>v!=null&&Number.isFinite(v));if(!a.length)return [0,1];let lo=Math.min(...a),hi=Math.max(...a);const span=hi-lo||Math.max(Math.abs(hi)*.15,1);return [lo-span*.085,hi+span*.085];}
+const graphDims={L:54,R:574,T:23,B:214,W:680,H:258};
+function legend(lines){return `<div class="spc-legend">${lines.map(a=>`<span><i style="background:${a.stroke}"></i>${esc(a.label)}${a.value==null?'':` ${fmt(a.value)}`}</span>`).join('')}</div>`;}
+function lineChart(stats,isMr=false){
+ const rows=stats.observations.slice(-120),field=isMr?'mr':'value',actual=rows.map(r=>r[field]);
+ const ls=isMr?[limit(stats.uclMr,'UCL MR',color.control,'5 4'),limit(stats.mrBar,'MR̄',color.mean),limit(stats.lclMr,'LCL MR',color.control,'5 4')]:[limit(stats.usl,'USL',color.spec,'7 4'),limit(stats.lsl,'LSL',color.spec,'7 4'),limit(stats.ucl,'UCL',color.control,'3 4'),limit(stats.lcl,'LCL',color.control,'3 4'),limit(stats.mean,'CL',color.mean),limit(stats.target,'Target',color.target,'2 4')];
+ // Invalid specs must never be shown as valid limit lines.
+ const lines=ls.filter(x=>x.value!=null&&(stats.specValid||!['USL','LSL'].includes(x.label)));
+ if(!actual.some(v=>v!=null))return empty(isMr?'ยังไม่มีคู่ชิ้นงานที่มีข้อมูลต่อเนื่องสำหรับ MR':'ยังไม่มีเวลาผลิตที่บันทึก');
+ const {L,R,T,B,W,H}=graphDims,raw=bounds([...actual,...lines.map(x=>x.value)]),lo=isMr?0:raw[0],hi=Math.max(lo+.001,raw[1]),X=i=>L+(rows.length===1?.5:i/(rows.length-1))*(R-L),Y=v=>B-(v-lo)/(hi-lo)*(B-T);
+ let body=`<text x="${L}" y="13" class="spc-axis">sec</text>`;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);body+=`<line class="spc-gridline" x1="${L}" x2="${R}" y1="${y}" y2="${y}"/><text class="spc-axis" x="${L-7}" y="${y+4}" text-anchor="end">${fmt(v,1)}</text>`;}
+ for(const l of lines)body+=`<line x1="${L}" x2="${R}" y1="${Y(l.value)}" y2="${Y(l.value)}" stroke="${l.stroke}" stroke-width="1.4" stroke-dasharray="${l.dash}" opacity=".85"/>`;
+ // Place limit labels in distinct rows even if multiple limits coincide.
+ let last=T-15;const sorted=lines.map(l=>({...l,y:Y(l.value)})).sort((a,b)=>a.y-b.y);for(const l of sorted){l.labelY=Math.max(l.y,last+13);last=l.labelY;}if(last>B+9){let over=last-B-9;for(const l of sorted)l.labelY-=over;}
+ for(const l of sorted)body+=`<path d="M${R} ${l.y} L${R+7} ${l.labelY}" stroke="${l.stroke}" fill="none" stroke-width=".7"/><text x="${R+10}" y="${l.labelY+3.5}" font-size="10" fill="${l.stroke}">${esc(l.label)} ${fmt(l.value,1)}</text>`;
+ let path='',connected=false;rows.forEach((r,i)=>{const v=r[field];if(v==null){connected=false;return;}const prev=rows[i-1],gap=prev?.seq!=null&&r.seq!=null&&r.seq!==prev.seq+1;path+=`${connected&&!gap?'L':'M'}${X(i).toFixed(2)} ${Y(v).toFixed(2)} `;connected=true;});
+ body+=`<path d="${path}" stroke="${isMr?color.range:color.data}" stroke-width="2.2" fill="none" stroke-linejoin="round"/>`;
+ rows.forEach((r,i)=>{const v=r[field];if(v==null)return;const badSpec=!isMr&&(r.spec==='low'||r.spec==='high'),badCtrl=isMr?r.mrOut:r.iOut,fill=badSpec?color.spec:badCtrl?color.control:isMr?color.range:color.data;body+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${rows.length>60?2.5:3.6}" fill="${fill}" stroke="var(--spc-panel)" stroke-width=".8"><title>${esc(r.id)}: ${fmt(v)} s${badSpec?' · หลุดสเปก':''}${badCtrl?' · หลุดควบคุม':''}</title></circle>`;});
+ const ticks=new Set(Array.from({length:Math.min(6,rows.length)},(_,i)=>rows.length===1?0:Math.round(i*(rows.length-1)/(Math.min(6,rows.length)-1))));for(const i of ticks)body+=`<text class="spc-axis" x="${X(i)}" y="${B+21}" text-anchor="middle">${esc(rows[i].id)}</text>`;
+ return `<div class="spc-plot-scroll">${svg(isMr?'Moving range chart':'Individuals chart',body,W,H)}</div>${legend([{label:isMr?'MR':'เวลาจริง',stroke:isMr?color.range:color.data},...lines])}${stats.total>120?'<p class="spc-small">แสดง 120 ชิ้นล่าสุดในช่วงที่เลือก · เส้นคำนวณจากข้อมูลทั้งช่วง</p>':''}`;
 }
-
-// =========================================================
-// ฟังก์ชันวาดกราฟ I-Chart (แสดง CL, UCL, LCL, USL, LSL ครบในกราฟเดียว)
-// =========================================================
-function drawIChart(canvasId, labels, values, limits) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.parentElement.getBoundingClientRect();
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
-  ctx.scale(dpr, dpr);
-
-  const W = rect.width;
-  const H = rect.height;
-  const isLight = document.documentElement.getAttribute("data-theme") === "light";
-  const textColor = isLight ? "#475569" : "#94a3b8";
-  const gridColor = isLight ? "rgba(15,23,42,0.08)" : "rgba(148,163,184,0.12)";
-
-  ctx.clearRect(0, 0, W, H);
-
-  if (values.length === 0) {
-    ctx.fillStyle = textColor;
-    ctx.font = "14px 'Noto Sans Thai', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("รอข้อมูลชิ้นงานอย่างน้อย 1 ชิ้นเพื่อแสดง I-Chart", W / 2, H / 2);
-    return;
-  }
-
-  const pad = { top: 24, right: 86, bottom: 32, left: 52 };
-  const plotW = W - pad.left - pad.right;
-  const plotH = H - pad.top - pad.bottom;
-
-  const allCandidates = [...values, limits.usl, limits.lsl, limits.cl];
-  if (limits.hasControlLimits) {
-    allCandidates.push(limits.ucl, limits.lcl);
-  }
-  const rawMin = Math.min(...allCandidates);
-  const rawMax = Math.max(...allCandidates);
-  const margin = Math.max((rawMax - rawMin) * 0.15, 1);
-  const yMin = Math.max(0, rawMin - margin);
-  const yMax = rawMax + margin;
-
-  const getX = (i) => values.length === 1
-    ? pad.left + plotW / 2
-    : pad.left + (i / (values.length - 1)) * plotW;
-  const getY = (v) => pad.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
-
-  // เส้นตารางแกน Y
-  ctx.strokeStyle = gridColor;
-  ctx.lineWidth = 1;
-  ctx.font = "11px 'Plus Jakarta Sans', sans-serif";
-  ctx.fillStyle = textColor;
-  ctx.textAlign = "right";
-
-  for (let s = 0; s <= 4; s++) {
-    const val = yMin + (s / 4) * (yMax - yMin);
-    const y = getY(val);
-    ctx.beginPath();
-    ctx.moveTo(pad.left, y);
-    ctx.lineTo(pad.left + plotW, y);
-    ctx.stroke();
-    ctx.fillText(val.toFixed(1), pad.left - 8, y + 4);
-  }
-
-  // ฟังก์ชันวาดเส้นแนวนอน (USL, LSL, UCL, LCL, CL)
-  const drawLimitLine = (val, color, label, dashed = []) => {
-    const y = getY(val);
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash(dashed);
-    ctx.beginPath();
-    ctx.moveTo(pad.left, y);
-    ctx.lineTo(pad.left + plotW, y);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.fillStyle = color;
-    ctx.font = "bold 11px 'Plus Jakarta Sans', sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText(`${label} (${val.toFixed(1)})`, pad.left + plotW + 6, y + 4);
-  };
-
-  // วาดเส้นสเปก USL / LSL (เส้นประสีแดง)
-  drawLimitLine(limits.usl, "#ef4444", "USL", [6, 4]);
-  drawLimitLine(limits.lsl, "#ef4444", "LSL", [6, 4]);
-
-  // วาดเส้นควบคุม UCL / LCL (เส้นประสีส้ม) เมื่อมีข้อมูล >= 2 ชิ้น
-  if (limits.hasControlLimits) {
-    drawLimitLine(limits.ucl, "#f59e0b", "UCL", [3, 3]);
-    drawLimitLine(limits.lsl === limits.lcl ? limits.lcl : limits.lcl, "#f59e0b", "LCL", [3, 3]);
-  }
-
-  // วาดเส้นค่าเฉลี่ย CL (เส้นทึบสีเขียว)
-  drawLimitLine(limits.cl, "#22c55e", "CL", []);
-
-  // วาดเส้นกราฟเชื่อมต่อข้อมูลรายชิ้น
-  ctx.strokeStyle = "#0ea5e9";
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  values.forEach((v, i) => {
-    const x = getX(i);
-    const y = getY(v);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  ctx.stroke();
-
-  // วาดจุดข้อมูล + ป้ายชื่อแกน X
-  values.forEach((v, i) => {
-    const x = getX(i);
-    const y = getY(v);
-    const isOut = (v > limits.usl || v < limits.lsl) ||
-                  (limits.hasControlLimits && (v > limits.ucl || v < limits.lcl));
-
-    ctx.beginPath();
-    ctx.arc(x, y, isOut ? 5.5 : 4, 0, Math.PI * 2);
-    ctx.fillStyle = isOut ? "#ef4444" : "#0ea5e9";
-    ctx.fill();
-    ctx.strokeStyle = isLight ? "#ffffff" : "#0f172a";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // ป้ายแกน X (แสดงไม่ให้ซ้อนกันเมื่อชิ้นงานเยอะ)
-    const step = Math.ceil(values.length / 12);
-    if (i % step === 0 || i === values.length - 1) {
-      ctx.fillStyle = textColor;
-      ctx.font = "11px 'Plus Jakarta Sans', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(labels[i], x, H - 10);
-    }
-  });
+function histogram(s){
+ const values=s.observations.map(r=>r.value).filter(v=>v!=null);if(!values.length)return empty('ยังไม่มีข้อมูลสำหรับ Histogram');
+ let vmin=values.reduce((a,b)=>Math.min(a,b),Infinity),vmax=values.reduce((a,b)=>Math.max(a,b),-Infinity);
+ if(vmin===vmax){const d=Math.max(.5,Math.abs(vmin)*.03);vmin=Math.max(0,vmin-d);vmax+=d;}
+ const count=Math.max(1,Math.min(18,Math.ceil(Math.sqrt(values.length)))),step=(vmax-vmin)/count;
+ const bins=Array.from({length:count},(_,i)=>({lo:vmin+i*step,hi:vmin+(i+1)*step,inside:0,outside:0}));
+ values.forEach(v=>{const b=bins[Math.max(0,Math.min(count-1,Math.floor((v-vmin)/step)))];if(s.specValid&&(v<s.lsl||v>s.usl))b.outside++;else b.inside++;});
+ const [low,hi]=bounds([vmin,vmax,s.specValid?s.lsl:null,s.specValid?s.usl:null,s.target,s.mean]);const lo=Math.max(0,low);const L=48,R=650,T=24,B=196,W=680,H=244,max=Math.max(1,...bins.map(b=>b.inside+b.outside)),X=v=>L+(v-lo)/(hi-lo)*(R-L),Y=v=>B-v/max*(B-T);
+ let body='<text x="48" y="13" class="spc-axis">pieces</text>';
+ for(const v of [...new Set([0,Math.round(max/2),max])])body+=`<line class="spc-gridline" x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="spc-axis" x="${L-6}" y="${Y(v)+3}" text-anchor="end">${v}</text>`;
+ if(s.specValid)body+=`<rect x="${X(s.lsl)}" y="${T}" width="${X(s.usl)-X(s.lsl)}" height="${B-T}" fill="${color.mean}" opacity=".055"/>`;
+ for(const b of bins){const x=X(b.lo)+1,width=Math.max(1,X(b.hi)-X(b.lo)-2),both=b.inside+b.outside;body+=`<g><rect x="${x}" y="${Y(b.inside)}" width="${width}" height="${B-Y(b.inside)}" rx="2" fill="${color.data}" opacity=".84"/><rect x="${x}" y="${Y(both)}" width="${width}" height="${Y(b.inside)-Y(both)}" fill="${color.spec}" opacity=".85"/><title>${fmt(b.lo)} – ${fmt(b.hi)} s: ${both} ชิ้น${s.specValid?` / หลุดสเปก ${b.outside}`:''}</title></g>`;}
+ const ls=[...(s.specValid?[limit(s.lsl,'LSL',color.spec,'5 4'),limit(s.usl,'USL',color.spec,'5 4')]:[]),limit(s.mean,'Mean',color.mean),limit(s.target,'Target',color.target,'3 4')].filter(l=>l.value!=null);
+ for(const l of ls)body+=`<line x1="${X(l.value)}" x2="${X(l.value)}" y1="${T}" y2="${B}" stroke="${l.stroke}" stroke-dasharray="${l.dash}" stroke-width="1.7"><title>${l.label}: ${fmt(l.value)} s</title></line>`;
+ for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5;body+=`<text class="spc-axis" x="${X(v)}" y="${B+19}" text-anchor="middle">${fmt(v,1)}</text>`;}body+='<text x="650" y="236" text-anchor="end" class="spc-axis">sec</text>';
+ return `<div class="spc-plot-scroll">${svg('Histogram เวลาผลิตและสเปก',body,W,H)}</div>${legend([{label:s.specValid?'อยู่ในสเปก':'ข้อมูลเวลา',stroke:color.data},...(s.specValid?[{label:'หลุดสเปก',stroke:color.spec}]:[]),...ls])}`;
 }
-
-// =========================================================
-// ฟังก์ชันวาดกราฟ MR-Chart (Moving Range)
-// =========================================================
-function drawMRChart(canvasId, labels, movingRanges, limits) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.parentElement.getBoundingClientRect();
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
-  ctx.scale(dpr, dpr);
-
-  const W = rect.width;
-  const H = rect.height;
-  const isLight = document.documentElement.getAttribute("data-theme") === "light";
-  const textColor = isLight ? "#475569" : "#94a3b8";
-  const gridColor = isLight ? "rgba(15,23,42,0.08)" : "rgba(148,163,184,0.12)";
-
-  ctx.clearRect(0, 0, W, H);
-
-  if (!limits.hasData) {
-    ctx.fillStyle = textColor;
-    ctx.font = "14px 'Noto Sans Thai', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("ต้องมีชิ้นงานอย่างน้อย 2 ชิ้นขึ้นไปเพื่อคำนวณ Moving Range (MR-Chart)", W / 2, H / 2);
-    return;
-  }
-
-  const pad = { top: 22, right: 86, bottom: 30, left: 52 };
-  const plotW = W - pad.left - pad.right;
-  const plotH = H - pad.top - pad.bottom;
-
-  const validMrs = movingRanges.slice(1);
-  const yMax = Math.max(...validMrs, limits.uclMr, 0.5) * 1.15;
-  const getX = (i) => pad.left + (i / (labels.length - 1)) * plotW;
-  const getY = (v) => pad.top + plotH - (v / yMax) * plotH;
-
-  ctx.strokeStyle = gridColor;
-  ctx.lineWidth = 1;
-  ctx.font = "11px 'Plus Jakarta Sans', sans-serif";
-  ctx.fillStyle = textColor;
-  ctx.textAlign = "right";
-
-  for (let s = 0; s <= 3; s++) {
-    const val = (s / 3) * yMax;
-    const y = getY(val);
-    ctx.beginPath();
-    ctx.moveTo(pad.left, y);
-    ctx.lineTo(pad.left + plotW, y);
-    ctx.stroke();
-    ctx.fillText(val.toFixed(1), pad.left - 8, y + 4);
-  }
-
-  // เส้น UCL_MR และ CL_MR
-  const drawLine = (val, color, label, dashed = []) => {
-    const y = getY(val);
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash(dashed);
-    ctx.beginPath();
-    ctx.moveTo(pad.left, y);
-    ctx.lineTo(pad.left + plotW, y);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.fillStyle = color;
-    ctx.font = "bold 11px 'Plus Jakarta Sans', sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText(`${label} (${val.toFixed(1)})`, pad.left + plotW + 6, y + 4);
-  };
-
-  drawLine(limits.uclMr, "#f59e0b", "UCL", [4, 4]);
-  drawLine(limits.mrBar, "#22c55e", "MR̄", []);
-
-  // เส้นกราฟ MR
-  ctx.strokeStyle = "#a855f7";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  movingRanges.forEach((mr, i) => {
-    if (mr === null) return;
-    const x = getX(i);
-    const y = getY(mr);
-    if (i === 1) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  ctx.stroke();
-
-  movingRanges.forEach((mr, i) => {
-    if (mr === null) return;
-    const x = getX(i);
-    const y = getY(mr);
-    const isOut = mr > limits.uclMr;
-
-    ctx.beginPath();
-    ctx.arc(x, y, isOut ? 5 : 3.8, 0, Math.PI * 2);
-    ctx.fillStyle = isOut ? "#ef4444" : "#a855f7";
-    ctx.fill();
-
-    const step = Math.ceil(labels.length / 12);
-    if (i % step === 0 || i === labels.length - 1) {
-      ctx.fillStyle = textColor;
-      ctx.font = "11px 'Plus Jakarta Sans', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(labels[i], x, H - 10);
-    }
-  });
+function capabilityChart(s){
+ const rows=[['Cp',s.cp],['Cpk',s.cpk],['Pp',s.pp],['Ppk',s.ppk]];
+ if(rows.every(r=>r[1]==null))return empty('ยังคำนวณดัชนีไม่ได้ (ข้อมูลไม่พอ สเปกไม่ถูกต้อง หรือความแปรปรวนเป็นศูนย์)');
+ const vals=rows.map(r=>r[1]).filter(v=>v!=null),lo=Math.min(0,...vals),hi=Math.max(1.5,...vals)*1.1,L=61,R=565,X=v=>L+(v-lo)/(hi-lo)*(R-L),H=226;
+ let body=`<line x1="${X(0)}" x2="${X(0)}" y1="19" y2="197" class="spc-gridline"/><line x1="${X(1.33)}" x2="${X(1.33)}" y1="19" y2="197" stroke="${color.control}" stroke-dasharray="4 4"/><text x="${X(1.33)}" y="12" text-anchor="middle" class="spc-axis">1.33</text>`;
+ rows.forEach(([label,v],i)=>{const y=31+i*44;body+=`<text x="51" y="${y+18}" text-anchor="end" class="spc-axis" font-weight="700">${label}</text>`;if(v!=null){const start=Math.min(X(0),X(v)),width=Math.abs(X(v)-X(0));body+=`<rect x="${start}" y="${y}" width="${width}" height="25" rx="3" fill="${i<2?color.data:color.range}" opacity=".8"/><text x="650" y="${y+17}" text-anchor="end" fill="currentColor" font-size="12">${fmt(v)}</text>`;}else body+=`<text x="${L+8}" y="${y+17}" class="spc-axis">—</text>`;});
+ return `<div class="spc-plot-scroll">${svg('เปรียบเทียบ Cp Cpk Pp Ppk',body,680,H)}</div>`+`<p class="spc-small">เส้น 1.33 เป็นค่าอ้างอิงที่ใช้กันทั่วไป ไม่ใช่การรับรองว่ากระบวนการผ่าน</p>`;
+}
+function status(s){if(!s.specValid)return ['warn','ตรวจสอบ USL / LSL'];if(s.n<2||s.sigma==null)return ['neutral','ข้อมูลไม่พอ'];if(s.sigma===0)return ['warn','MR̄ = 0 · คำนวณ Cp/Cpk ไม่ได้'];if(s.preliminary)return ['warn','ผลเบื้องต้น · ตัวอย่างน้อย'];if(s.outOfControlCount>0||s.mrOutOfControlCount>0)return ['warn','พบจุดหลุดควบคุม · ตรวจสอบก่อนสรุป'];return ['neutral','ประเมินดัชนี · ยังไม่ยืนยันความนิ่ง'];}
+const metric=(title,value,detail='')=>`<div class="spc-metric"><small>${esc(title)}</small><strong>${esc(value)}</strong>${detail?`<span>${esc(detail)}</span>`:''}</div>`;
+function overview(s,station){const [tone,label]=status(s);return `<article class="spc-overview-card"><div class="spc-overview-top"><span class="spc-index">0${station}</span><div><strong>${name(station)}</strong><small>${station===1?'Rectangle / T1':'IE lettering / T2'}</small></div><span class="spc-chip ${tone}">${esc(label)}</span></div><div class="spc-overview-values">${metric('Cpk',fmt(s.cpk),'Within')}${metric('Ppk',fmt(s.ppk),'Overall')}${metric('ในสเปก',pct(s.specValid&&s.n?100*s.inSpec/s.n:null),`${s.n} ตัวอย่าง`)}</div><div class="spc-spec-track"><span>LSL <b>${fmt(s.lsl)}</b></span><span>Target <b>${fmt(s.target)}</b></span><span>USL <b>${fmt(s.usl)}</b></span></div></article>`;}
+function table(s){const rows=s.observations.slice(-100).reverse();if(!rows.length)return empty('ยังไม่มีชิ้นงาน');return `<div class="table-wrap"><table><thead><tr><th>ชิ้นงาน</th><th>เวลาจริง (s)</th><th>MR (s)</th><th>สเปก</th><th>I-Chart</th><th>MR-Chart</th></tr></thead><tbody>${rows.map(r=>`<tr><td><strong>${esc(r.id)}</strong></td><td>${fmt(r.value)}</td><td>${fmt(r.mr)}</td><td><span class="spc-chip ${r.spec==='in'?'ok':r.spec?'bad':'neutral'}">${r.spec==='in'?'ในสเปก':r.spec==='low'?'ต่ำกว่า LSL':r.spec==='high'?'สูงกว่า USL':'—'}</span></td><td>${r.iOut==null?'—':r.iOut?'หลุด UCL/LCL':'ไม่เกินขอบเขต'}</td><td>${r.mrOut==null?'—':r.mrOut?'หลุด UCL MR':'ไม่เกินขอบเขต'}</td></tr>`).join('')}</tbody></table></div>${s.total>100?'<p class="spc-small">แสดงตาราง 100 ชิ้นล่าสุด · สถิติและ Histogram ใช้ข้อมูลทั้งหมดในช่วงที่เลือก</p>':''}`;}
+const chart=(num,title,desc,body,wide=false)=>`<article class="spc-chart${wide?' spc-wide':''}"><div class="spc-chart-title"><div><small>${num}</small><h3>${title}</h3></div><span>${desc}</span></div>${body}</article>`;
+function panel(s,station){const [tone,label]=status(s),out=s.outOfSpecCount;return `<section class="spc-station" data-spc-panel="${station}"><div class="spc-station-head"><div><div class="eyebrow-label">${station===0?'COMBINED TIME':`STATION 0${station} / CYCLE TIME`}</div><h2>${name(station)} <small>${station===1?'วาดกรอบ':station===2?'วาด IE':'เวลารวม'}</small></h2></div><span class="spc-chip ${tone}">${esc(label)}</span></div>${station===0?'<p class="spc-explain">สเปกรวมเป็น LSL₁ + LSL₂ และ USL₁ + USL₂ เพื่อเปรียบเทียบเวลารวมเท่านั้น ไม่ได้หมายความว่าทั้งสองสถานีอยู่ในสเปกแยกกัน</p>':''}<div class="spc-metrics">${metric('Sample size',String(s.n),`ขาดข้อมูล ${s.missing} / ${s.total}`)}${metric('Mean / CL',sec(s.mean),`Target ${sec(s.target)}`)}${metric('LSL',sec(s.lsl),'Setting ปัจจุบัน')}${metric('USL',sec(s.usl),'Setting ปัจจุบัน')}${metric('σ within',sec(s.sigma),`MR̄ ${fmt(s.mrBar)} s · ${s.rangeCount} คู่`)}${metric('s overall',sec(s.sd),'Sample SD (n−1)')}${metric('Cp / Cpk',`${fmt(s.cp)} / ${fmt(s.cpk)}`,'Within variation')}${metric('Pp / Ppk',`${fmt(s.pp)} / ${fmt(s.ppk)}`,'Overall variation')}</div><div class="spc-limit-strip"><span>LCL <b>${fmt(s.lcl)}</b></span><span>UCL <b>${fmt(s.ucl)}</b></span><span>UCL MR <b>${fmt(s.uclMr)}</b></span><span>ต่ำกว่า LSL <b>${s.specValid?s.low:'—'}</b></span><span>สูงกว่า USL <b>${s.specValid?s.high:'—'}</b></span><span>หลุด I / MR <b>${s.outOfControlCount??'—'} / ${s.mrOutOfControlCount??'—'}</b></span></div>${s.preliminary&&s.n>=2?`<p class="spc-explain">ข้อมูลน้อย: ใช้ดูแนวโน้มเบื้องต้น (${s.n} ชิ้น / ${s.rangeCount} MR) ควรเก็บข้อมูลเพิ่มก่อนสรุปความสามารถกระบวนการ</p>`:''}<div class="spc-charts">${chart('01 / INDIVIDUALS','I-Chart','Actual / Spec / Control',lineChart(s),true)}${chart('02 / MOVING RANGE','MR-Chart','ความแปรปรวนระหว่างชิ้น',lineChart(s,true),true)}${chart('03 / DISTRIBUTION','Histogram','จำนวนชิ้น / วินาที',histogram(s))}${chart('04 / CAPABILITY','Cp · Cpk · Pp · Ppk','ดัชนีความสามารถ',capabilityChart(s))}</div><details class="spc-table"><summary>ตารางตรวจสอบรายชิ้น <span>${out==null?'ยังไม่ทราบสเปก':`หลุดสเปก ${out} ชิ้น`} ↘</span></summary>${table(s)}</details></section>`;}
+export function renderManagerQC(parts,settings){
+ lastArgs=[parts,settings];if(!$('spcPanels')||!$('page-manager-qc')?.classList.contains('active')||document.hidden)return;
+ const signature=JSON.stringify([active,range,...[1,2].flatMap(i=>[settings[`lslS${i}`],settings[`uslS${i}`],settings[`stdS${i}`]]),parts.map(p=>[p.id,p.t1,p.t2,p.completedAtIso])]);if(signature===lastKey)return;lastKey=signature;
+ const sorted=sortProduction(parts),selected=range==='all'?sorted:sorted.slice(-Number(range));
+ const opened=new Set([...$('spcPanels').querySelectorAll('.spc-table[open]')].map(el=>el.closest('[data-spc-panel]').dataset.spcPanel));
+ const a=stationSpc(selected,settings,1),b=stationSpc(selected,settings,2);$('spcOverview').innerHTML=overview(a,1)+overview(b,2);
+ $('spcRangeNote').textContent=`ช่วงวิเคราะห์ ${selected.length} / ${sorted.length} ชิ้น · เรียงตามเลขชิ้นงาน · ไม่เติม 0 เมื่อข้อมูลหาย · USL/LSL ใช้ค่าที่บันทึกใน Setting ล่าสุด (ไม่ได้ใช้สเปกย้อนหลัง)`;
+ const panels=active==='BOTH'?[[a,1],[b,2]]:active==='S1'?[[a,1]]:active==='S2'?[[b,2]]:[[stationSpc(selected,settings,0),0]];
+ $('spcPanels').innerHTML=panels.map(([s,i])=>panel(s,i)).join('');for(const el of $('spcPanels').querySelectorAll('.spc-table'))el.open=opened.has(el.closest('[data-spc-panel]').dataset.spcPanel);
 }

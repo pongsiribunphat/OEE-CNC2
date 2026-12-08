@@ -46,7 +46,7 @@ export const FEED_X=5.65,EXIT_X=-5.72;
 const route=[[6.55,2.9],[4.14,2.9],[2.82,2.05],[.1,2.05],[-1.39,1.15],[-4.28,1.15],[-5.05,.72],[-6.45,.72]];
 export function deckY(x){for(let i=1;i<route.length;i++){const [a,ay]=route[i-1],[b,by]=route[i];if(x>=b&&x<=a)return mix(by,ay,(x-b)/(a-b));}return x>6.55?2.9:.72;}
 export function createMachine(){
- const p=PALETTE,body=mesh(),floor=mesh(),grid=mesh(),carriages=[],pens=[],lamps=[],table=[],pushers=[],stoppers=[],plate=mesh();
+ const p=PALETTE,body=mesh(),floor=mesh(),grid=mesh(),gantries=[],carriages=[],pens=[],lamps=[],table=[],pushers=[],stoppers=[],plate=mesh();
  box(floor,0,-.16,0,14.8,.26,4.55,'#3a4c55');box(floor,0,-.32,0,15.1,.09,4.8,'#25343e');
  // Closed sheet-metal cabinets, descending gravity feed and clean side covers.
  box(body,0,.12,0,13.15,.24,3.24,p.edge);
@@ -67,20 +67,23 @@ export function createMachine(){
  box(body,back+.036,.65,-.65,.05,.25,.68,p.metal);for(const z of [-.8,-.51])box(body,back+.071,.65,z,.025,.15,.17,p.dark);
  for(let k=0;k<6;k++)box(body,5.4+k*.135,.65,1.558,.055,.32,.024,p.dark);
  for(const [x,z] of [[-6.12,-1.25],[-6.12,1.25],[6.1,-1.25],[6.1,1.25]])box(body,x,.025,z,.39,.16,.33,p.rubber);
- // Guide slot, horizontal rods, lead screw and plate gantry, vertical marker carriage.
+ // V3.7.1: fixed longitudinal rails; the entire upright gantry moves
+ // along scene X (feed direction). Scene Z is the transverse motor axis;
+ // scene Y is height. All gantry geometry is local to its moving origin.
  for(let i=0;i<2;i++){
-  const {x,y}=STATIONS[i],g=x+.42;
-  for(const z of [-1.03,1.03]){box(body,x,y+.026,z,2.38,.045,.12,p.steel);for(const dx of [-.95,.95])bolt(body,x+dx,y+.055,z,[0,1,0],.033);}
+  const {x,y}=STATIONS[i],g=.42,gantry=mesh();
+  for(const z of [-1.16,1.16]){box(body,x,y+.026,z,2.38,.045,.13,p.steel);for(const dx of [-.95,.95])bolt(body,x+dx,y+.055,z,[0,1,0],.033);}
   for(const z of [-1.36,1.36]){
-   box(body,g-.10,y+.075,z,.95,.12,.32,p.edge);
-   polygonPlate(body,[[g-.78,y+.13],[g+.48,y+.13],[g+.48,y+2.10],[g+.14,y+2.27],[g-.23,y+2.27],[g-.34,y+.92]],z,.19,p.shell);
-   for(const yy of [.30,1.15,1.72,2.08])bolt(body,g+.19,y+yy,z+(z>0?.105:-.105),[0,0,Math.sign(z)],.055);
+   box(gantry,g-.10,.105,z,.95,.12,.45,p.edge);
+   polygonPlate(gantry,[[g-.78,.13],[g+.48,.13],[g+.48,2.10],[g+.14,2.27],[g-.23,2.27],[g-.34,.92]],z,.19,p.shell);
+   for(const yy of [.30,1.15,1.72,2.08])bolt(gantry,g+.19,yy,z+(z>0?.105:-.105),[0,0,Math.sign(z)],.055);
   }
-  box(body,g+.06,y+2.14,0,.66,.18,2.95,p.shell);
-  for(const yy of [1.11,1.75])cylinder(body,[g-.18,y+yy,-1.5],[g-.18,y+yy,1.5],.060,p.metal,12);
-  cylinder(body,[g+.02,y+1.45,-1.62],[g+.02,y+1.45,1.63],.064,p.steel,12);
-  for(let k=0;k<15;k++){const z=-1.4+k*.20;cylinder(body,[g+.02,y+1.45,z],[g+.02,y+1.45,z+.035],.074,p.metal,6);}
-  motor(body,g+.02,y+1.45,1.61,'z');
+  box(gantry,g+.06,2.14,0,.66,.18,2.95,p.shell);
+  for(const yy of [1.11,1.75])cylinder(gantry,[g-.18,yy,-1.5],[g-.18,yy,1.5],.060,p.metal,12);
+  cylinder(gantry,[g+.02,1.45,-1.62],[g+.02,1.45,1.63],.064,p.steel,12);
+  for(let k=0;k<15;k++){const z=-1.4+k*.20;cylinder(gantry,[g+.02,1.45,z],[g+.02,1.45,z+.035],.074,p.metal,6);}
+  motor(gantry,g+.02,1.45,1.61,'z');
+  gantries.push(gantry);
   // On/off push button and small station nameplate face the operator.
   cylinder(body,[x-.88,y+.055,1.23],[x-.88,y+.09,1.23],.118,p.dark,12);cylinder(body,[x-.88,y+.09,1.23],[x-.88,y+.115,1.23],.086,p.green,12);
   box(body,x-.05,y-.28,1.56,.82,.25,.035,p.dark);box(body,x-.05,y-.28,1.582,.72,.16,.012,'#557177');
@@ -98,9 +101,8 @@ export function createMachine(){
   cylinder(c,[.25,.96,0],[.25,2.03,0],.052,p.steel,10);for(let k=0;k<7;k++)cylinder(c,[.25,1.02+k*.135,0],[.25,1.045+k*.135,0],.061,p.metal,6);
   motor(c,.19,2.15,0,'y');
   wire(c,[[.32,2.36,-.09],[.56,2.46,-.12],[.81,2.38,-.17],[.88,2.25,-.24],[.72,2.19,-.33]],.029,p.dark);
-  // Compact X-slide connects the marker bracket to the cross-axis carriage.
-  for(const z of [-.24,.24])cylinder(c,[-1.02,1.04,z],[.39,1.04,z],.035,p.metal,8);
-  box(c,-.98,1.04,0,.095,.10,.60,p.edge);
+  // No cantilever X-slide: the marker follows the moving upright gantry.
+  // Cross-axis and vertical guide rods / stepper motors remain intact.
   carriages.push(c);
   const pen=mesh();box(pen,.105,.82,0,.5,.13,.66,p.dark);box(pen,.12,1.01,0,.4,.13,.58,p.shell);
   cylinder(pen,[0,.16,0],[0,1.25,0],.105,'#d7d8cc',12);cylinder(pen,[0,1.25,0],[0,1.40,0],.11,i===0?p.black:p.red,12);
@@ -127,7 +129,7 @@ export function createMachine(){
  for(let x=-7;x<=7;x+=.5)box(grid,x,-.018,0,.009,.006,4.3,'#71858e');
  for(let z=-2;z<=2;z+=.5)box(grid,0,-.018,z,14.5,.006,.009,'#71858e');
  for(let x=-6.9;x<7;x+=.49)for(const z of [-2.05,2.05])box(grid,x,-.008,z,.25,.008,.05,'#ba9e64');
- return {body,floor,grid,carriages,pens,lamps,table,pushers,stoppers,plate,ink,redInk};
+ return {body,floor,grid,gantries,carriages,pens,lamps,table,pushers,stoppers,plate,ink,redInk};
 }
 // Draw paths in the local plate coordinates (u = across the rails; v = feed axis).
 // Separate strokes carry a pen-up move; progress is estimated from active cycle time.
@@ -140,7 +142,7 @@ const eventTime=m=>{const n=Number(String(m.twinEventId||'').split('_')[0]);retu
 // issue motor commands or advance a real cycle from an animation.
 const release=(i,u,mechanisms)=>{
  const k=MECHANISMS[i],m=mechanisms[i];u=clamp(u);
- m.stop=1-ease(u/.17);m.push=mix(k.seat+.85,k.edge+.83,ease((u-.17)/.34));m.lift=1;
+ m.headReturn=ease(u/.36);m.stop=1-ease(u/.17);m.push=mix(k.seat+.85,k.edge+.83,ease((u-.17)/.34));m.lift=1;
  if(u>=.53){m.push=mix(k.edge+.83,k.home,ease((u-.53)/.47));m.lift=1-ease((u-.53)/.3);}
  if(u>=.88)m.stop=ease((u-.88)/.12);
  return u<.53?mix(k.seat,k.edge+.05,ease((u-.17)/.36)):mix(k.edge+.05,k.edge-.96,ease((u-.53)/.35));
@@ -150,7 +152,7 @@ export function deriveFrame(data={},now=Date.now()){
  const status=String(m.status||'PAUSED'),moving=(online||demo)&&status==='RUNNING'&&!m.manualStop&&!m.recoveryPending&&!data.demoPaused;
  const tNow=(online||demo)&&(moving||status==='MINOR_STOP')?now:finite(data.receivedAt,now),std=[Math.max(.1,finite(s.stdS1,10)||10),Math.max(.1,finite(s.stdS2,12)||12)],allow=Math.max(0,finite(s.speedLossThreshold,2));
  const elapsed=[1,2].map(n=>Math.max(0,(finite(m[`s${n}AccumulatedMs`])+(m[`s${n}StartTs`]!=null?Math.max(0,((status==='RUNNING'&&(online||demo))?tNow:finite(data.receivedAt,tNow))-finite(m[`s${n}StartTs`],tNow)):0))/1000));
- const mechanisms=MECHANISMS.map(k=>({push:k.home,stop:1,lift:0}));
+ const mechanisms=MECHANISMS.map(k=>({push:k.home,stop:1,lift:0,headReturn:1}));
  let progress=[0,0],actual=[null,null],active=-1,x=FEED_X,y=deckY(x)+.08,transfer=false,plateVisible=true,states=['WAITING','WAITING'],sensor=[false,false,false],action='READY / รอชิ้นงาน';
  if(phase==='S1_ENTER'){const animNow=moving?tNow:finite(data.receivedAt,tNow);const u=clamp((animNow-(eventTime(m)||animNow))/1000);x=mix(FEED_X,4.6,ease(u));states[0]='FEEDING';action='FEED / รับชิ้นงาน';transfer=u<1;}
  if(phase==='S1_RUN'||phase==='S2_RUN'){
@@ -175,6 +177,23 @@ export function deriveFrame(data={},now=Date.now()){
  if(!online&&!demo){for(let i=0;i<2;i++)if(i===active)states[i]='OFFLINE';}
  const speed=actual.map((t,i)=>t==null?0:Math.max(0,Math.round((t-std[i])*100)/100)>allow?Math.max(0,t-std[i]):0);
  const minor=finite(m.manualMinorSeconds)+(m.manualStop&&status==='MINOR_STOP'&&m.manualMinorStartedAt?Math.max(0,tNow-finite(m.manualMinorStartedAt))/1000:0);
- return {status,phase,online,demo,moving,progress,actual,active,x,y,transfer,plateVisible,states,sensor,speed,std,minor,mechanisms,action,metrics:data.metrics||{},count:finite(data.count),id:data.partId||'',demoPaused:data.demoPaused===true};
+ const frame={status,phase,online,demo,moving,progress,actual,active,x,y,transfer,plateVisible,states,sensor,speed,std,minor,mechanisms,action,metrics:data.metrics||{},count:finite(data.count),id:data.partId||'',demoPaused:data.demoPaused===true};
+ frame.heads=STATIONS.map((_,i)=>plotterPose(frame,i));
+ return frame;
+}
+// One shared kinematic pose for the whole moving head, the marker, and hotspot.
+// The fixed deck, workpiece, sensors, pushers and gates are never translated.
+export function plotterPose(frame,i){
+ const st=STATIONS[i],k=MECHANISMS[i],p=frame.mechanisms[i],path=pathAt(PATHS[i],frame.progress[i]);
+ let x=st.x,z=.10,lower=false;
+ if(frame.active===i){
+  if(frame.transfer){
+   const f=clamp((k.home-p.push)/(k.home-k.seat-.85));
+   x=mix(st.x,k.seat+path.pos[1],f);z=mix(.10,path.pos[0],f);
+  }else{x=k.seat+path.pos[1];z=path.pos[0];lower=path.down&&frame.progress[i]<1;}
+ }else if(p.headReturn<1){
+  x=mix(k.seat+path.pos[1],st.x,p.headReturn);z=mix(path.pos[0],.10,p.headReturn);
+ }
+ return {x,z,penY:lower?frame.y+.032:st.y+.47,lower};
 }
 export function demoData(seconds,now=Date.now(),settings={},paused=false){const a=Math.max(2,finite(settings.stdS1,10)||10),b=Math.max(2,finite(settings.stdS2,12)||12),t=seconds%(1.3+a+b+2.4),m={status:'RUNNING',cyclePhase:'S1_ENTER',twinEventId:`${now-t*1000}_demo`,manualStop:false};if(t>=1.3&&t<1.3+a){m.cyclePhase='S1_RUN';m.s1AccumulatedMs=(t-1.3)*1000;}else if(t>=1.3+a&&t<1.3+a+b){m.cyclePhase='S2_RUN';m.recordedT1=a;m.s2AccumulatedMs=(t-1.3-a)*1000;}else if(t>=1.3+a+b){m.cyclePhase='DONE';m.recordedT1=a;m.lastRecordedT2=b;m.twinEventId=`${now-(t-1.3-a-b)*1000}_demo`;}return {demo:true,demoPaused:paused,connected:false,machine:m,settings:{stdS1:a,stdS2:b,speedLossThreshold:2},receivedAt:now,count:0,partId:'DEMO'};}

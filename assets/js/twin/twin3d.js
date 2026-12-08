@@ -1,5 +1,5 @@
-import {createMachine,deriveFrame,demoData,STATIONS,clamp,mix} from './twin3d-model.js?v=3.6';
-import {createRenderer,cameraBasis,fitDistance,project,sceneObjects} from './twin3d-renderer.js?v=3.6';
+import {createMachine,deriveFrame,demoData,STATIONS,clamp,mix} from './twin3d-model.js?v=3.7.1';
+import {createRenderer,cameraBasis,fitDistance,project,sceneObjects} from './twin3d-renderer.js?v=3.7.1';
 const $=id=>document.getElementById(id);
 const now=()=>Date.now();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width: 700px), (pointer: coarse)');
@@ -66,7 +66,7 @@ function boot(){
   $('t3Demo').disabled=!demo&&!!activeMachine();txt('t3Demo',demo?'■ ออกจาก Demo':'▶ ทดลองกลไก (เฉพาะภาพ)');$('t3DemoPause').hidden=!demo;$('t3DemoReset').hidden=!demo;txt('t3DemoPause',demoPaused?'เล่นต่อ':'พักภาพ');txt('t3DemoInfo',demo?'DEMO · ไม่บันทึก Firebase / OEE':activeMachine()?'กำลังรับสถานะจริง · ปิด Demo ระหว่างผลิต':'ทดลองกลไกได้เมื่อไม่มีรอบค้าง · ไม่บันทึกข้อมูล');
  }
  function resize(){const cssW=sceneW||scene.clientWidth,cssH=sceneH||scene.clientHeight,ratio=Math.min(devicePixelRatio||1,eco()?adaptiveTier===2?.8:1:qualityMode==='high'?1.75:1.35,renderer?.kind==='Canvas 3D'?1:2);let w=Math.round(cssW*ratio),h=Math.round(cssH*ratio);const max=eco()?adaptiveTier===2?280000:440000:1500000;if(w*h>max){const s=Math.sqrt(max/(w*h));w=Math.round(w*s);h=Math.round(h*s);}w=Math.max(1,w);h=Math.max(1,h);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}return {w,h,cssW,cssH};}
- function labels(b,cssW,cssH){const projected=STATIONS.map(s=>project([s.x,s.y+2.47,0],b,camera.fov,cssW,cssH));for(let i=0;i<2;i++){const el=$('t3Label'+(i+1)),p=projected[i];const overlap=i===1&&projected[0]&&p&&Math.abs(projected[0].x-p.x)<140&&Math.abs(projected[0].y-p.y)<45;el.hidden=!p||p.x<65||p.x>cssW-65||p.y<58||p.y>cssH-20||overlap;if(!el.hidden){el.style.transform=`translate3d(${Math.round(p.x)}px,${Math.round(p.y)}px,0) translate(-50%,-100%)`;}}}
+ function labels(b,cssW,cssH,f){const projected=STATIONS.map((s,i)=>project([f.heads[i].x,s.y+2.47,0],b,camera.fov,cssW,cssH));for(let i=0;i<2;i++){const el=$('t3Label'+(i+1)),p=projected[i];const overlap=i===1&&projected[0]&&p&&Math.abs(projected[0].x-p.x)<140&&Math.abs(projected[0].y-p.y)<45;el.hidden=!p||p.x<65||p.x>cssW-65||p.y<58||p.y>cssH-20||overlap;if(!el.hidden){el.style.transform=`translate3d(${Math.round(p.x)}px,${Math.round(p.y)}px,0) translate(-50%,-100%)`;}}}
  function loop(ts){raf=0;if(!isVisible())return;
   // A hidden scene never initializes or renders the model. Timers remain read-only.
   if(!sceneVisible&&!detail.open){demoTick=0;return;}
@@ -79,9 +79,9 @@ function boot(){
   const blend=motion()?1-Math.pow(.001,dt/1000):1;let settling=false;
   if(sceneVisible){for(const key of ['yaw','elev','dist']){camera[key]=mix(camera[key],target[key],blend);if(Math.abs(camera[key]-target[key])>.001)settling=true;else camera[key]=target[key];}camera.target=camera.target.map((v,i)=>{const q=mix(v,target.target[i],blend);if(Math.abs(q-target.target[i])>.001)settling=true;return Math.abs(q-target.target[i])<=.001?target.target[i]:q;});}
   // Avoid GPU and Canvas work on heartbeat updates or a fully drawn, waiting part.
-  const pose=[f.phase,f.active,f.x.toFixed(4),...f.progress.map(v=>v.toFixed(4)),...f.mechanisms.flatMap(m=>[m.push.toFixed(4),m.stop.toFixed(4),m.lift.toFixed(4)]),...f.sensor].join('|');
+  const pose=[f.phase,f.active,f.x.toFixed(4),...f.progress.map(v=>v.toFixed(4)),...f.mechanisms.flatMap(m=>[m.push.toFixed(4),m.stop.toFixed(4),m.lift.toFixed(4)]),...f.heads.flatMap(h=>[h.x.toFixed(4),h.z.toFixed(4),h.penY.toFixed(4)]),...f.sensor].join('|');
   const animated=(demo&&!demoPaused)||(f.moving&&(f.transfer||f.active>=0&&f.progress[f.active]<1));
-  if(sceneVisible&&(settling||dirty||pose!==lastPose)){const t=performance.now(),{w,h,cssW,cssH}=resize(),b=cameraBasis(camera);try{renderer.render(sceneObjects(model,f,themeLight),camera,b,w,h,themeLight);labels(b,cssW,cssH);}catch(e){if(renderer.kind==='WebGL'){replaceWithCanvas();return;}renderer=null;fail(e);return;}dirty=false;lastPose=pose;lastRender=ts;measure(performance.now()-t);}
+  if(sceneVisible&&(settling||dirty||pose!==lastPose)){const t=performance.now(),{w,h,cssW,cssH}=resize(),b=cameraBasis(camera);try{renderer.render(sceneObjects(model,f,themeLight),camera,b,w,h,themeLight);labels(b,cssW,cssH,f);}catch(e){if(renderer.kind==='WebGL'){replaceWithCanvas();return;}renderer=null;fail(e);return;}dirty=false;lastPose=pose;lastRender=ts;measure(performance.now()-t);}
   if(ts-lastHud>=180||!lastHud){lastHud=ts;hudDirty=false;updateHud(f);}
   const ticking=f.online&&(f.status==='MINOR_STOP'||f.moving&&f.active>=0);
   if(sceneVisible&&(animated||settling||dirty))raf=requestAnimationFrame(loop);else if(hudDirty||ticking&&detail.open||demo&&!demoPaused)later(200);

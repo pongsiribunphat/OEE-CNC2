@@ -1,0 +1,48 @@
+OEE3 V2.1 - Independent Vision QC / geometry verification
+
+Install:
+- For an existing V2 installation, copy the files in the update-only ZIP into
+  the OEE3 project root and replace matching files. Keep the .git folder.
+- If using V1 or not sure which files were installed, use the full ZIP.
+- Refresh the browser (Ctrl+F5 on Windows) after updating. The Vision QC
+  heading should read V2.1. No Apps Script or Firebase schema change needed.
+- Inspect photos without saving first. Scores must be confirmed before saving.
+
+Changes:
+- Search rectangle and IE independently at multiple positions, scales and angles.
+- Add connected-component bounding box proposals for the two letters.
+- Refine candidates against the reference mask and verify distinct strokes.
+- Reject competing shape matches that reuse the same observed ink; only search
+  residual ink after an independent shape has been established.
+- Plate finding is a location hint, not an anchor; reject disjoint background
+  matches when a plate has been located with strong edge evidence.
+- Preserve calibrated continuous quality scores, zero for missing marks, manual
+  alignment, score override, confirmation, original evidence and existing OEE.
+
+Test results (Node.js, using decoded RGBA pixels, same engine as the worker):
+  Original photo IMG_7864: S1 100 / S2 100
+  Original photo IMG_7865: S1 52 / S2 51
+  Cropped image from user's IE-only SCREENSHOT (overlay already present): 0 / 97
+  Derived reference image, frame removed: 0 / 100
+  Derived reference image, IE removed: 100 / 0
+  Derived worn image, frame removed: 0 / 54
+  Derived worn image, IE removed: 55 / 0
+  Synthetic shifted shapes, both blue, yellow/green, rotated 15 and 90 deg: 100 / 100
+  Blank image: asks for manual plate selection; selected blank plate: 0 / 0
+  Two derived photos with printed marks removed and original background retained:
+  no marks confirmed.
+  Worker message handler and JS syntax checks passed.
+
+Limitations:
+- The new IE-only evidence is a screenshot with overlays, not the original photo;
+  the resulting score is a smoke test, not a ground-truth measurement.
+- Only two original calibration photos are available. Changed-color/position
+  tests are derived or synthetic, not a validation set of actual production parts.
+- Very pale ink, perspective distortion, severe missing strokes, blur, or
+  overlapping marks can still require manual review or corner selection.
+- Browser/mobile/real Firebase/Arduino/Sheets are not end-to-end tested here.
+- Additional shape verification can add processing time. The Web Worker remains
+  enabled to avoid blocking the UI on supported browsers.
+- Scores are suggested visual quality scores, not a certified inspection result.
+- Rollback: restore the previous V2 files (or use your approved Git tag/commit).
+  Restoring code does not roll back any already saved inspection data.

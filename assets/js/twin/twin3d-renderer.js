@@ -1,6 +1,6 @@
 /* Native 3D renderer: WebGL when available; perspective Canvas2D mesh fallback.
    No network/library download. Shared geometry and orbit camera. */
-import {add,sub,mul,dot,cross,norm,clamp,STATIONS,MECHANISMS,SENSORS,SENSOR_LAMP_Z,PATHS,pathAt,deckY} from './twin3d-model.js?v=3.6';
+import {add,sub,mul,dot,cross,norm,clamp,STATIONS,MECHANISMS,SENSORS,SENSOR_LAMP_Z,PATHS,pathAt,deckY} from './twin3d-model.js?v=3.7.1';
 const TAU=Math.PI*2;
 const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 export function transform(x=0,y=0,z=0,yaw=0,roll=0,sx=1,sy=1,sz=1){
@@ -45,7 +45,7 @@ function canvasRenderer(canvas){
 }
 export function createRenderer(canvas,{forceCanvas=false}={}){if(!forceCanvas){try{const r=glRenderer(canvas);if(r)return {renderer:r,canvas};}catch(e){console.warn('3D WebGL fallback',e);const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;}}return {renderer:canvasRenderer(canvas),canvas};}
 function lineObject(mesh,a,b,board){const dx=b[1]-a[1],dz=b[0]-a[0],l=Math.hypot(dx,dz);if(l<.0001)return null;const pos=point(board,[(a[1]+b[1])/2,.056,(a[0]+b[0])/2]);const yaw=Math.atan2(-dz,dx);return {mesh,m:transform(...pos,yaw,Math.atan2(board[1],board[0]),l+.016,.006,.046)};}
-// Stationary deck and workpiece during drawing. Marker moves in both scene axes.
+// Fixed deck and workpiece; upright assembly travels longitudinally, with independent transverse and vertical marker axes.
 const staticScenes=new WeakMap();
 export function sceneObjects(model,frame,light){
  let cache=staticScenes.get(model);if(!cache){cache=[null,null];staticScenes.set(model,cache);}const k=light?1:0;
@@ -54,11 +54,10 @@ export function sceneObjects(model,frame,light){
  const roll=frame.transfer||frame.phase==='IDLE'||frame.phase==='S1_ENTER'?Math.atan2(deckY(frame.x+.05)-deckY(frame.x-.05),.1):0;
  const px=frame.x,py=frame.y,board=transform(px,py,0,0,roll),paths=PATHS.map((p,i)=>pathAt(p,frame.progress[i]));
  for(let i=0;i<2;i++){
-  const st=STATIONS[i],mech=MECHANISMS[i],pose=frame.mechanisms[i],path=paths[i],isActive=frame.active===i&&!frame.transfer,uz=isActive?path.pos[0]:.10;
-  const penX=isActive?mech.seat+path.pos[1]:st.x;
-  objs.push({mesh:model.carriages[i],m:transform(st.x,st.y,uz)});
-  const lower=isActive&&path.down&&frame.progress[i]<1;
-  objs.push({mesh:model.pens[i],m:transform(penX,lower?py+.032:st.y+.47,uz)});
+  const st=STATIONS[i],mech=MECHANISMS[i],pose=frame.mechanisms[i],head=frame.heads[i];
+  objs.push({mesh:model.gantries[i],m:transform(head.x,st.y,0)});
+  objs.push({mesh:model.carriages[i],m:transform(head.x,st.y,head.z)});
+  objs.push({mesh:model.pens[i],m:transform(head.x,head.penY,head.z)});
   objs.push({mesh:model.pushers[i],m:transform(pose.push,mech.y-.16*(1-pose.lift),0)});
   objs.push({mesh:model.stoppers[i],m:transform(mech.stop,mech.y-.22*(1-pose.stop),0)});
  }
