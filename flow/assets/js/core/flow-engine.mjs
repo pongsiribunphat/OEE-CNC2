@@ -1,6 +1,7 @@
 // V4.0 continuous-flow ledger. All timing uses board monotonic milliseconds.
 // V4.0.8: isolate upstream mapping warnings so independently confirmed S2 can complete.
 // Keep V4.0.6 S1 release confirmation and raw F40 masks.
+// V4.0.13: gate new S1 infeed until the upstream slot is released by S2 OFF.
 export const S1_RELEASE_CONFIRM_MS=200;
 export const key=id=>'P'+String(id).padStart(3,'0');
 const num=v=>Number.isFinite(Number(v))?Number(v):0;
@@ -121,12 +122,13 @@ export class FlowLedger{
    const gap=t-this.s1Release.at;this.s1Release=null;v.notice=`S1 filter: ${key(v.s1.id)} short OFF ${gap} ms / keep same ID`;return;
   }
   if(v.s1){
-   // Admit only the next piece if the first has already reached S2,
-   // S2 had no earlier WIP, and S2 is still ON. Never guess missing edges.
-   if(v.s1.phase==='T1'&&v.seen2&&(v.mask&2)&&!v.s2){
-    v.s2={...v.s1,phase:'IN_S2'};v.s1=null;v.seen3=false;v.ignoreS1Release=false;
-    v.notice='Transfer overlap: previous piece awaiting S2 OFF';
-   }else return this.warnSensor('S1 already occupied: previous piece has not safely reached free S2 / WIP limit','upstream');
+   // Input is locked while a tracked piece occupies S1. An ON here can
+   // be a hand, not necessarily another piece. Ignore its matching OFF,
+   // even if S2 confirms the previous transfer before this pulse ends.
+   // Keep raw mask/edge sequence and the active station clocks intact.
+   // Do not admit an early overlap before S2 OFF: a new ON after clear
+   // is required. No queue or physical interlock is implied.
+   v.ignoreS1Release=true;return;
   }
   const s=this.settings;v.s1={id:v.next++,phase:'IN_S1',t1:0,t2:0,minor:0,std1:num(s.stdS1),std2:num(s.stdS2),allow:num(s.speedLossThreshold),enteredAt:Date.now(),session:this.session};v.idleMs=0;}
  else if(v.ignoreS1Release){v.ignoreS1Release=false;}else if(v.s1?.phase==='IN_S1'){this.s1Release={id:v.s1.id,at:t,stationCredit:0};}else return this.warnSensor('S1 release without matching part','upstream');}
@@ -143,7 +145,9 @@ export class FlowLedger{
    }else{
     if(v.s1?.phase!=='T1'||!v.seen2)return this.warnSensor('S2 release without matching S1');
     if(v.s2)return this.warnSensor('Transfer while S2 occupied. Check physical WIP; IDs retained.');
-    v.s2={...v.s1,phase:'T2'};v.s1=null;v.seen2=false;v.seen3=false;v.ignoreS1Release=false;v.s1Count++;v.notice='';
+    // Preserve ignoreS1Release across the handoff if an ignored S1 pulse
+    // is still ON. Its eventual OFF must not create an upstream warning.
+    v.s2={...v.s1,phase:'T2'};v.s1=null;v.seen2=false;v.seen3=false;v.s1Count++;v.notice='';
    }
   }}
  if(sensor===3){if(det){if(!v.s2||v.s2.phase==='IN_S2')return this.warnSensor('S3 detected before a confirmed S2 release');v.seen3=true;}

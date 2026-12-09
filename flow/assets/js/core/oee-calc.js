@@ -1,4 +1,4 @@
-import { createFlowController, flowPerformance } from "./flow-controller.js?v=4.0.9";
+import { createFlowController, flowPerformance } from "./flow-controller.js?v=4.0.13";
 import { rollbackCandidate, rollbackRoot, completionRoot, stationChoices, resumeStationRoot } from "./cycle-rollback.js?v=3.4";
 import { parseBoardSnapshot, parseBoardDone, boardPatch, activeSensor, nextPieceNumber, partKey, recoveryStale, RECOVERY_HEARTBEAT_MS } from "./cycle-recovery.js?v=3.4";
 import { createResetGuard } from "../ui/reset-guard.js";
