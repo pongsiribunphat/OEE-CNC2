@@ -1763,7 +1763,7 @@
       <div class="v81-detail-label">02 / ความสูญเสียและคุณภาพ</div>
       <div class="v81-detail-panels">
         <section class="v81-detail-panel"><div class="v81-panel-head"><span>TIME &amp; LOSS</span><strong id="v81DetailSpeed" class="text-amber">—</strong><small>Speed Loss ที่บันทึก (วิ)</small></div>
-          <dl><div><dt>เวลาผลิตจริงสะสม</dt><dd id="v81DetailTotal">—</dd></div><div><dt>ชิ้นงานเกิด Speed Loss</dt><dd id="v81DetailSpeedCount">—</dd></div><div><dt>เกณฑ์ Speed Loss ปัจจุบัน</dt><dd id="v81DetailSpeedLimit">—</dd></div><div><dt>Minor Stop จัดสรร</dt><dd id="v81DetailMinor">—</dd></div></dl><p class="card-footnote" id="v81DetailCoverage"></p></section>
+          <dl><div><dt>เวลาผลิตจริงสะสม</dt><dd id="v81DetailTotal">—</dd></div><div><dt>ชิ้นงานเกิด Speed Loss</dt><dd id="v81DetailSpeedCount">—</dd></div><div><dt>เกณฑ์ Speed Loss ปัจจุบัน</dt><dd id="v81DetailSpeedLimit">—</dd></div><div><dt>Minor Stop ที่กระทบสถานี</dt><dd id="v81DetailMinor">—</dd></div></dl><p class="card-footnote" id="v81DetailCoverage"></p></section>
         <section class="v81-detail-panel"><div class="v81-panel-head"><span>QUALITY &amp; SPEC</span><strong id="v81DetailQcAvg" class="text-primary">—</strong><small>Q เฉลี่ยเฉพาะชิ้นที่ตรวจแล้ว</small></div>
           <div class="v81-qc-counts"><div><small>ผ่าน</small><b id="v81DetailPass" class="text-green">0</b></div><div><small>ไม่ผ่าน</small><b id="v81DetailFail" class="text-red">0</b></div><div><small>รอตรวจ</small><b id="v81DetailPending" class="text-amber">0</b></div></div>
           <dl><div><dt>เกณฑ์ผ่าน Q สถานีนี้</dt><dd id="v81DetailQcLimit">—</dd></div><div><dt>LSL / USL ปัจจุบัน</dt><dd id="v81DetailSpec">—</dd></div><div><dt>หลุดสเปกเวลา</dt><dd id="v81DetailSpecOut">—</dd></div><div><dt>Cpk (อย่างน้อย 20 ชิ้น)</dt><dd id="v81DetailCpk">—</dd></div></dl><p class="card-footnote">สถานะ QC เป็นรายสถานี ไม่ใช่ผลผ่านทั้งชิ้นงาน</p></section>
@@ -1793,11 +1793,11 @@
               <th>รหัสชิ้นงาน</th>
               <th>เวลาโลกจริงที่บันทึก</th>
               <th>เวลาที่ใช้ (วิ)</th>
-              <th>A (ชิ้นนี้)</th>
+              <th>A (สะสม ณ จบชิ้น)</th>
               <th>P (ชิ้นนี้)</th>
               <th>Q (สถานีนี้)</th>
-              <th>OEE (ชิ้นนี้)</th>
-              <th>Speed Loss (วิ)</th><th>Minor Stop จัดสรร (วิ)</th><th>สเปกเวลา</th><th>สถานะ QC</th><th>โน๊ตค่า Q</th>
+              <th>OEE ประมาณ (ชิ้นนี้)</th>
+              <th>Speed Loss (วิ)</th><th>Minor Stop ที่กระทบสถานี (วิ)</th><th>สเปกเวลา</th><th>สถานะ QC</th><th>โน๊ตค่า Q</th>
             </tr>
           </thead>
           <tbody id="modalPartsTableBody">
@@ -1805,7 +1805,7 @@
           </tbody>
         </table>
       </div>
-      <p class="card-footnote">* ค่าประมาณรายชิ้นเมื่อประวัติเดิมไม่มีค่ามาตรฐานหรือ Minor Stop ครบ · — คือไม่ทราบ/ยังไม่มีข้อมูล · ค่า KPI ด้านบนใช้สูตร OEE เดิม</p>
+      <p class="card-footnote">P รายชิ้น = Standard Time ÷ (เวลาผลิตจริง + Minor Stop ที่กระทบสถานี) × 100 จำกัดสูงสุด 100% · Speed Loss อยู่ในเวลาผลิตจริงแล้ว ไม่บวกซ้ำ · * ใช้ค่าประมาณจากข้อมูลไม่ครบหรือเวลามีคำเตือน: หากไม่มี Minor Stop รายสถานี จะใช้เวลาผลิตจริงอย่างเดียว (เป็นค่าบนโดยประมาณ); หากไม่มีมาตรฐานเดิม จะใช้ Setting ปัจจุบัน · A เป็นค่าทั้งสาย ณ จบชิ้น หรือค่าปัจจุบัน/ประมาณเมื่อไม่มีประวัติ · OEE รายชิ้นเป็นดัชนีประมาณ A × P รายสถานี × คะแนน Q ที่ยืนยันแล้ว ไม่ใช่ OEE ทั้งสาย · — คือไม่ทราบ/ยังไม่มีข้อมูล · KPI ด้านบนใช้สูตรเดิม</p>
     </div>
   </div>
 
@@ -2004,7 +2004,7 @@
   <script src="assets/js/twin/flow-twin2d.js?v=4.0.3" defer></script>
   <script src="assets/js/twin/twin-v6.js?v=3.8" defer></script>
 
-  <script type="module" src="assets/js/core/oee-calc.js?v=4.0.9"></script>
+  <script type="module" src="assets/js/core/oee-calc.js?v=4.0.10"></script>
   <script src="assets/js/ui/factory-ui.js" defer></script>
   
   <script type="module" src="assets/js/twin/twin3d.js?v=4.0.4"></script>

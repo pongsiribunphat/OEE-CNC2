@@ -15,7 +15,7 @@ import {
   resetQCSelection,
   openEvidenceModal
 } from "../qc/qc.js";
-import { initChartsAndModal, updateDashboardCharts } from "../ui/charts-detail.js?v=3.8";
+import { initChartsAndModal, updateDashboardCharts } from "../ui/charts-detail.js?v=4.0.10";
 import { initManagerQC, renderManagerQC } from "../qc/manager-qc.js?v=3.8";
 import { idleStatus, speedLoss, calculatePerformance, summarizeSpeedLoss, activeMinorStopSeconds, totalMinorStopSeconds, minorStopPatch, resumePatch, recordedStationSeconds, calculateAvailability, machineTickPatch, stationElapsedMs } from "./loss-metrics.js";
 

@@ -1,6 +1,6 @@
 import { getPartScoreS1, getPartScoreS2, formatBadge } from "../qc/qc.js";
 import { calculatePerformance } from "../core/loss-metrics.js";
-import { stationDetails, filterStationRows } from "./station-detail-metrics.js?v=3.8";
+import { stationDetails, filterStationRows } from "./station-detail-metrics.js?v=4.0.10";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sec=v=>v==null||!Number.isFinite(v)?"—":v.toFixed(2)+" วิ";
 const pct=v=>v==null||!Number.isFinite(v)?"—":(v*100).toFixed(1)+"%";
@@ -250,7 +250,7 @@ function renderStationModal() {
   const $=id=>document.getElementById(id),txt=(id,v)=>{const el=$(id);if(el&&el.textContent!==String(v))el.textContent=v;};
   const vals={modalStationTitle:`รายละเอียด Station ${station}`,modalStationSubtitle:`มาตรฐานปัจจุบัน ${sec(d.std)} / ชิ้น · ข้อมูลจากรอบการผลิตปัจจุบัน`,modalChartTitle:`Cycle time / Station ${station}`,
     modalOeeVal:pct(isS1?metrics.oeeS1:metrics.oeeS2),modalPerfVal:pct(isS1?metrics.perfS1:metrics.perfS2),v81DetailA:pct(metrics.availability),v81DetailQ:pct(isS1?metrics.qualityS1:metrics.qualityS2),modalAvgTime:sec(d.avg),modalMinMaxTime:d.min==null?"—":`${d.min.toFixed(1)} / ${d.max.toFixed(1)} วิ`,
-    v81DetailParts:`${partsList.length} ชิ้น`,v81DetailSpeed:sec(d.loss),v81DetailTotal:sec(d.knownTimes?d.total:null),v81DetailSpeedCount:`${d.speedCount} / ${d.speedKnown} ชิ้นที่มีข้อมูล`,v81DetailSpeedLimit:d.std!=null&&d.allowance!=null?`> ${(d.std+d.allowance).toFixed(2)} วิ`:"—",v81DetailMinor:sec(d.minorShare),v81DetailCoverage:`Speed Loss มีข้อมูล ${d.speedKnown}/${partsList.length} ชิ้น · Minor Stop จัดสรรตามสัดส่วนเวลามาตรฐานทั้งสาย ไม่ใช่เวลาหยุดที่วัดแยกเครื่อง`,
+    v81DetailParts:`${partsList.length} ชิ้น`,v81DetailSpeed:sec(d.loss),v81DetailTotal:sec(d.knownTimes?d.total:null),v81DetailSpeedCount:`${d.speedCount} / ${d.speedKnown} ชิ้นที่มีข้อมูล`,v81DetailSpeedLimit:d.std!=null&&d.allowance!=null?`> ${(d.std+d.allowance).toFixed(2)} วิ`:"—",v81DetailMinor:sec(d.minorShare),v81DetailCoverage:`Speed Loss มีข้อมูล ${d.speedKnown}/${partsList.length} ชิ้น · Minor Stop ที่กระทบสถานีจากชิ้นที่เสร็จ มีข้อมูล ${d.minorKnown}/${partsList.length} ชิ้น · เวลาหยุดร่วมอาจซ้อนกับอีกสถานี`,
     v81DetailQcAvg:d.qcAvg==null?"—":d.qcAvg.toFixed(1)+"%",v81DetailPass:d.counts.pass,v81DetailFail:d.counts.fail,v81DetailPending:d.counts.pending,v81DetailQcLimit:d.threshold+"%",v81DetailSpec:d.specValid?`${d.lsl.toFixed(2)} / ${d.usl.toFixed(2)} วิ`:"—",v81DetailSpecOut:d.specKnown?`${d.specOut} / ${d.specKnown} ชิ้น`:"—",v81DetailCpk:d.cpk==null?"—":d.cpk.toFixed(2)};
   for(const [id,v] of Object.entries(vals))txt(id,v);
   drawStationModalChart(d.rows,d.std);
